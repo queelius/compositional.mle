@@ -54,8 +54,9 @@ strategy <- gradient_ascent() %|% bfgs() %|% nelder_mead()
 # Multiple random restarts
 strategy <- with_restarts(gradient_ascent(), n = 20, sampler = uniform_sampler(lower, upper))
 
-# Sequential composition with early stopping (replaces removed compose())
-strategy <- chain(gradient_ascent(), newton_raphson(), early_stop = TRUE)
+# Sequential composition with early stopping. compose() is an older version
+# without early_stop. It is still exported, but marked internal.
+strategy <- chain(gradient_ascent(), newton_raphson(), early_stop = is_converged)
 ```
 
 ### Key Abstractions
@@ -84,13 +85,14 @@ strategy <- chain(gradient_ascent(), newton_raphson(), early_stop = TRUE)
 All solvers return `solver_result` objects (class vector: `c("solver_result", "mle_fit_numerical", "mle_fit")`) with:
 - `$theta.hat` - MLE estimate
 - `$loglike` - log-likelihood at MLE
-- `$converged` - convergence flag
+- `$converged` - convergence flag. Its meaning per solver is in `?is_converged`.
+  Grid and random search never report convergence
 - `$solver_info` - nested list containing all solver metadata:
   - `$solver_info$name` - solver name (e.g., `"gradient_ascent"`, `"bfgs"`)
   - `$solver_info$iterations` - iteration count
   - `$solver_info$trace_data` - optimization trace (if tracing enabled)
   - `$solver_info$diagnostics` - solver-specific diagnostics (e.g., `$final_temp` for `sim_anneal`)
-  - `$solver_info$composition` - composition metadata (e.g., `$strategy`, `$chain`, `$best_restart`, `$n_restarts`)
+  - `$solver_info$composition` - composition metadata (e.g., `$strategy`, `$chain`, `$winner_index`, `$n_restarts`)
 
 Use `is_solver_result()` to test for this class (replaces old `is_mle_numerical()`).
 

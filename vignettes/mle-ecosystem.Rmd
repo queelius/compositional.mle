@@ -17,16 +17,17 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   fig.width = 6,
-  fig.height = 4,
-  eval = FALSE
+  fig.height = 4
 )
+has_hypothesize <- requireNamespace("hypothesize", quietly = TRUE)
+has_likelihood_model <- requireNamespace("likelihood.model", quietly = TRUE)
 ```
 
 ## Introduction
 
 `compositional.mle` is part of an ecosystem of R packages that share a
 single design principle from *Structure and Interpretation of Computer
-Programs* (SICP): **closure**---the result of combining things is itself
+Programs* (SICP): **closure**. The result of combining things is itself
 the same kind of thing, ready to be combined again.
 
 This principle appears at three levels:
@@ -45,10 +46,10 @@ are available on CRAN.
 The core idea of `compositional.mle` is that solvers are first-class
 functions that compose via operators:
 
-- `%>>%` (sequential chaining) --- pipe the result of one solver into
+- `%>>%` (sequential chaining): pipe the result of one solver into
   the next
-- `%|%` (parallel racing) --- run solvers simultaneously, keep the best
-- `with_restarts()` --- retry a solver from multiple starting points
+- `%|%` (racing): run several solvers, keep the best
+- `with_restarts()`: retry a solver from multiple starting points
 
 Because each operator returns a solver, you can compose freely:
 
@@ -59,13 +60,21 @@ library(compositional.mle)
 set.seed(42)
 y <- rnorm(200, mean = 5, sd = 2)
 
-# Define the log-likelihood (numDeriv handles derivatives by default)
+# Define the log-likelihood (derivatives are numerical by default)
 ll <- function(theta) {
-  mu <- theta[1]; sigma <- theta[2]
-  -length(y) * log(sigma) - 0.5 * sum((y - mu)^2) / sigma^2
+  if (theta[2] <= 0) return(-Inf)
+  sum(dnorm(y, mean = theta[1], sd = theta[2], log = TRUE))
 }
 
-problem <- mle_problem(loglike = ll)
+problem <- mle_problem(
+  loglike = ll,
+  constraint = mle_constraint(
+    support = function(theta) theta[2] > 0,
+    project = function(theta) c(theta[1], max(theta[2], 1e-8))
+  ),
+  theta_names = c("mu", "sigma"),
+  n_obs = length(y)
+)
 
 # Coarse-to-fine: grid search for a starting region, then L-BFGS-B
 strategy <- grid_search(lower = c(0, 0.5), upper = c(10, 5), n = 5) %>>%
@@ -73,25 +82,15 @@ strategy <- grid_search(lower = c(0, 0.5), upper = c(10, 5), n = 5) %>>%
 
 result <- strategy(problem, theta0 = c(0, 1))
 result
-```
-
-```
-#> MLE Solver Result
-#> -----------------
-#> Method:     grid -> lbfgsb
-#> Converged:  TRUE
-#> Iterations: 10
-#> Log-likelihood: -424.84
-#>
-#> Estimate:
-#> [1] 5.0609 1.9498
+is_converged(result)
 ```
 
 You can race different approaches and let the best log-likelihood win:
 
 ```{r}
-race <- bfgs() %|% nelder_mead() %|% gradient_ascent()
-result_race <- race(problem, theta0 = c(0, 1))
+racer <- bfgs() %|% nelder_mead() %|% gradient_ascent()
+result_race <- racer(problem, theta0 = c(0, 1))
+coef(result_race)
 ```
 
 Or combine restarts with chaining:
@@ -103,6 +102,7 @@ robust <- with_restarts(
   sampler = uniform_sampler(lower = c(-10, 0.1), upper = c(10, 10))
 )
 result_robust <- robust(problem, theta0 = c(0, 1))
+coef(result_robust)
 ```
 
 See `vignette("strategy-design")` for a thorough treatment of solver
@@ -111,7 +111,7 @@ composition.
 ## The `mle` Result Object
 
 Every solver returns an `mle` object (defined by `algebraic.mle`). This
-is the shared currency of the ecosystem---any package that produces or
+is the shared currency of the ecosystem. Any package that produces or
 consumes `mle` objects works with every other package.
 
 The `mle` class provides a uniform interface:
@@ -127,36 +127,16 @@ as.numeric(logLik(result))   # log-likelihood at the MLE
 confint(result)      # 95% confidence intervals
 ```
 
-```
-#> params(result)
-#> [1] 5.0609 1.9498
-#>
-#> se(result)
-#> [1] 0.1379 0.0975
-#>
-#> vcov(result)
-#>              [,1]         [,2]
-#> [1,]  0.019009 -0.000007
-#> [2,] -0.000007  0.009506
-#>
-#> as.numeric(logLik(result))
-#> [1] -424.84
-#>
-#> confint(result)
-#>          2.5 %   97.5 %
-#> [1,] 4.7906  5.3312
-#> [2,] 1.7587  2.1410
-```
-
-The key point: **results from any solver have the same interface**.
-Whether you used Newton-Raphson, a grid search, or a composed pipeline,
-`params()`, `se()`, and `confint()` work the same way.
+The key point: **results have the same interface** whether you used
+Newton-Raphson, BFGS, or a composed pipeline. The exception is a grid or random
+search on its own. It finds a starting point, not a maximum, so it has no
+standard errors.
 
 ## Combining Independent MLEs
 
 Suppose three independent labs each estimate the mean of a
 Normal$(\mu, \sigma)$ population from their own data. Each produces an
-`mle` object. `algebraic.mle` provides `mle_weighted()` to combine them
+`mle` object. `algebraic.mle` provides `combine()` to pool them
 via **inverse-variance weighting** using Fisher information:
 
 ```{r}
@@ -168,10 +148,13 @@ y3 <- rnorm(75,  mean = 10, sd = 3)
 
 # Fit each independently
 make_problem <- function(data) {
-  mle_problem(loglike = function(theta) {
-    mu <- theta[1]; sigma <- theta[2]
-    -length(data) * log(sigma) - 0.5 * sum((data - mu)^2) / sigma^2
-  })
+  mle_problem(
+    loglike = function(theta) {
+      sum(dnorm(data, mean = theta[1], sd = theta[2], log = TRUE))
+    },
+    theta_names = c("mu", "sigma"),
+    n_obs = length(data)
+  )
 }
 
 solver <- lbfgsb(lower = c(-Inf, 1e-4), upper = c(Inf, Inf))
@@ -181,7 +164,7 @@ fit2 <- solver(make_problem(y2), theta0 = c(0, 1))
 fit3 <- solver(make_problem(y3), theta0 = c(0, 1))
 
 # Combine: inverse-variance weighting via Fisher information
-combined <- mle_weighted(list(fit1, fit2, fit3))
+combined <- combine(fit1, fit2, fit3)
 ```
 
 ```{r}
@@ -194,18 +177,10 @@ data.frame(
 )
 ```
 
-```
-#>            Source Estimate     SE
-#> 1  Lab 1 (n=50)   10.207 0.4243
-#> 2 Lab 2 (n=100)    9.869 0.2998
-#> 3  Lab 3 (n=75)    9.753 0.3464
-#> 4      Combined    9.934 0.1995
-```
-
 The combined estimate has a smaller standard error than any individual
-estimate---this is the power of information pooling. And because
-`mle_weighted()` returns an `mle` object, you can pass it to any
-function that accepts MLEs: `confint()`, `se()`, further weighting, or
+estimate. This is the power of information pooling. And because
+`combine()` returns an `mle` object, you can pass it to any
+function that accepts MLEs: `confint()`, `se()`, further combining, or
 hypothesis testing. **Combining MLEs yields an MLE** (closure).
 
 ## Hypothesis Testing with `hypothesize`
@@ -219,42 +194,26 @@ estimates, **combining tests yields a test**.
 `wald_test()` tests whether a single parameter equals a hypothesised
 value. `lrt()` compares nested models via the likelihood ratio:
 
-```{r}
+```{r, eval=has_hypothesize}
 library(hypothesize)
 
 # Wald test: is mu = 10?
-w <- wald_test(estimate = params(combined)[1],
+w <- wald_test(estimate = params(combined)[["mu"]],
                se = se(combined)[1],
                null_value = 10)
 w
 ```
 
-```
-#> Hypothesis test ( wald_test )
-#> -----------------------------
-#> Test statistic: 0.1094
-#> P-value:       0.7409
-#> Degrees of freedom: 1
-#> Significant at 5% level: FALSE
-```
-
-```{r}
+```{r, eval=has_hypothesize}
 # Likelihood ratio test: does sigma differ from 3?
-# Compare full model (mu, sigma free) vs restricted (mu free, sigma = 3)
+# Compare full model (mu, sigma free) vs restricted (mu free, sigma = 3).
+# The best mu is the sample mean in both. Both log-likelihoods must keep the
+# same constants, so both use dnorm(log = TRUE).
 ll_full <- as.numeric(logLik(fit2))  # full model log-likelihood
-ll_null <- sum(dnorm(y2, mean = params(fit2)[1], sd = 3, log = TRUE))
+ll_null <- sum(dnorm(y2, mean = params(fit2)[["mu"]], sd = 3, log = TRUE))
 
 lr <- lrt(null_loglik = ll_null, alt_loglik = ll_full, dof = 1)
 lr
-```
-
-```
-#> Hypothesis test ( likelihood_ratio_test )
-#> ------------------------------------------
-#> Test statistic: 0.2851
-#> P-value:       0.5934
-#> Degrees of freedom: 1
-#> Significant at 5% level: FALSE
 ```
 
 ### Combining independent tests
@@ -262,32 +221,24 @@ lr
 When you have independent tests (e.g., each lab tests $H_0: \mu = 10$),
 `fisher_combine()` merges them using Fisher's method:
 
-```{r}
+```{r, eval=has_hypothesize}
 # Each lab tests H0: mu = 10
-w1 <- wald_test(params(fit1)[1], se(fit1)[1], null_value = 10)
-w2 <- wald_test(params(fit2)[1], se(fit2)[1], null_value = 10)
-w3 <- wald_test(params(fit3)[1], se(fit3)[1], null_value = 10)
+w1 <- wald_test(params(fit1)[["mu"]], se(fit1)[1], null_value = 10)
+w2 <- wald_test(params(fit2)[["mu"]], se(fit2)[1], null_value = 10)
+w3 <- wald_test(params(fit3)[["mu"]], se(fit3)[1], null_value = 10)
 
 # Combine independent tests
 combined_test <- fisher_combine(w1, w2, w3)
 combined_test
 ```
 
-```
-#> Hypothesis test ( fisher_combined_test )
-#> -----------------------------------------
-#> Test statistic: 3.4287
-#> P-value:       0.7534
-#> Degrees of freedom: 6
-#> Significant at 5% level: FALSE
-```
-
-```{r}
+```{r, eval=has_hypothesize}
 # Multiple testing correction
 adjusted <- adjust_pval(list(w1, w2, w3), method = "BH")
+sapply(adjusted, pval)
 ```
 
-The combined test is itself a `hypothesis_test` object---you can
+The combined test is itself a `hypothesis_test` object. You can
 extract `pval()`, check `is_significant_at()`, or combine it further.
 This is the closure property at work.
 
@@ -296,7 +247,7 @@ This is the closure property at work.
 All `hypothesis_test` objects share a uniform interface, mirroring how
 all `mle` objects share `params()` / `se()`:
 
-```{r}
+```{r, eval=has_hypothesize}
 pval(w)                    # extract p-value
 test_stat(w)               # extract test statistic
 dof(w)                     # degrees of freedom
@@ -310,7 +261,7 @@ Derivatives are pluggable in `mle_problem()`. The solver never knows
 (or cares) where they come from:
 
 ```{r}
-# Strategy 1: numDeriv (default) --- zero effort
+# Strategy 1: numerical (default), zero effort
 p1 <- mle_problem(loglike = ll)
 
 # Strategy 2: hand-coded analytic derivatives
@@ -341,7 +292,7 @@ Each strategy has trade-offs:
 
 | Approach | Accuracy | Effort | Speed |
 |----------|----------|--------|-------|
-| Numerical (`numDeriv`) | $O(h^2)$ truncation error | None (default) | Slow (extra evaluations) |
+| Numerical (default) | Approximate, by finite differences | None | Slow (extra evaluations) |
 | Hand-coded analytic | Exact | High (error-prone) | Fast |
 | Automatic differentiation (AD package) | Exact (machine precision) | Low | Moderate |
 
@@ -352,14 +303,14 @@ derivative-free problems, use `nelder_mead()`.
 
 | Situation | Recommended | Reason |
 |-----------|-------------|--------|
-| Quick prototyping | `numDeriv` (default) | Zero effort, just write the log-likelihood |
+| Quick prototyping | Numerical (default) | Zero effort, just write the log-likelihood |
 | Production / accuracy-critical | AD package or hand-coded | Exact derivatives |
 | Complex models (mixtures, hierarchical) | AD package | Hand-coding is error-prone and tedious |
 | Non-differentiable objective | `nelder_mead()` | Derivative-free simplex method |
 
 ## The `likelihood.model` Bridge
 
-The [`likelihood.model`](https://github.com/queelius/likelihood.model) package
+The [`likelihood.model`](https://CRAN.R-project.org/package=likelihood.model) package
 provides a Fisherian likelihood framework with generics (`loglik`, `score`,
 `hess_loglik`, `fim`) and contribution-based models for heterogeneous observation
 types.
@@ -368,47 +319,55 @@ types.
 your data directly to `mle_problem()`, and it will auto-extract the loglik,
 score, and Fisher information functions:
 
-```{r likelihood-model-bridge, eval=FALSE}
-library(likelihood.model)
+```{r likelihood-model-bridge, eval=has_likelihood_model}
+# Exponential lifetimes, right-censored at 4
+set.seed(1)
+lifetime <- rexp(80, rate = 0.4)
+censored <- data.frame(
+  t = pmin(lifetime, 4),
+  status = ifelse(lifetime <= 4, "exact", "right")
+)
+model <- likelihood.model::exponential_lifetime("t", censor_col = "status")
 
-# model is a likelihood_model object from likelihood.model
-problem <- mle_problem(model, data = my_data)
+# Solve with any strategy
+exp_problem <- mle_problem(model, data = censored)
+exp_fit <- newton_raphson()(exp_problem, theta0 = 1)
+coef(exp_fit)
 
-# Now solve with any composed strategy
-solver <- lbfgsb(lower = c(-Inf, 1e-4), upper = c(Inf, Inf))
-result <- solver(problem, theta0 = c(0, 1))
+# The closed form: failures divided by total time
+sum(censored$status == "exact") / sum(censored$t)
 ```
 
 This means any model in the `likelihood.model` ecosystem can immediately be
-optimized with the full suite of `compositional.mle` strategies---no glue
+optimized with the full suite of `compositional.mle` strategies, with no glue
 code required.
 
 ## The Ecosystem at a Glance
 
 The packages form a pipeline: **define** a model, **solve** for the MLE,
-**combine** estimates, and **test** hypotheses---with closure at every
+**combine** estimates, and **test** hypotheses, with closure at every
 level.
 
-| Package | CRAN | Purpose |
-|---------|------|---------|
-| [`algebraic.mle`](https://CRAN.R-project.org/package=algebraic.mle) | Yes | MLE algebra: `params()`, `se()`, `confint()`, `mle_weighted()` |
-| [`algebraic.dist`](https://CRAN.R-project.org/package=algebraic.dist) | Yes | Distribution algebra: convolution, mixture, truncation |
-| [`compositional.mle`](https://github.com/queelius/compositional.mle) | --- | Solver composition: `%>>%`, `%|%`, `with_restarts()` |
-| [`hypothesize`](https://CRAN.R-project.org/package=hypothesize) | Yes | Test composition: `wald_test()`, `lrt()`, `fisher_combine()` |
-| [`flexhaz`](https://github.com/queelius/flexhaz) | --- | Distributions via arbitrary hazard functions |
-| [`likelihood.model`](https://github.com/queelius/likelihood.model) | --- | Fisherian likelihood framework; bridge via `mle_problem(model, data)` |
+| Package | Purpose |
+|---------|---------|
+| [`algebraic.mle`](https://CRAN.R-project.org/package=algebraic.mle) | MLE algebra: `params()`, `se()`, `confint()`, `combine()` |
+| [`algebraic.dist`](https://CRAN.R-project.org/package=algebraic.dist) | Distribution algebra: convolution, mixture, truncation |
+| [`compositional.mle`](https://CRAN.R-project.org/package=compositional.mle) | Solver composition: `%>>%`, `%|%`, `with_restarts()` |
+| [`hypothesize`](https://CRAN.R-project.org/package=hypothesize) | Test composition: `wald_test()`, `lrt()`, `fisher_combine()` |
+| [`flexhaz`](https://CRAN.R-project.org/package=flexhaz) | Distributions via arbitrary hazard functions |
+| [`likelihood.model`](https://CRAN.R-project.org/package=likelihood.model) | Fisherian likelihood framework; bridge via `mle_problem(model, data)` |
 
 The typical workflow:
 
 1. **Define** your model as a log-likelihood and pass it to
    `mle_problem()`
 2. **Solve** with a composed solver strategy from `compositional.mle`
-   --- get an `mle` object
-3. **Combine** independent estimates with `mle_weighted()` from
-   `algebraic.mle` --- get a (better) `mle` object
-4. **Test** hypotheses with `hypothesize` --- get a `hypothesis_test`
+   to get an `mle` object
+3. **Combine** independent estimates with `combine()` from
+   `algebraic.mle` to get a (better) `mle` object
+4. **Test** hypotheses with `hypothesize` to get a `hypothesis_test`
    object
-5. **Combine** tests with `fisher_combine()` --- get a (stronger)
+5. **Combine** tests with `fisher_combine()` to get a (stronger)
    `hypothesis_test` object
 
 At every step, the result is the same type as the input. That is the
