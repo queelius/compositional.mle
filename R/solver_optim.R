@@ -1,6 +1,11 @@
-# Compute numerical Hessian safely, returning NULL near boundaries or on failure
+# Hessian of the log-likelihood at an optim() solution, or NULL if unavailable.
+# Uses optim's own finite differences first (small fixed steps, and the score
+# when supplied). Falls back to numDeriv only when those leave the support.
 .optim_hessian <- function(par, loglike, constraint = NULL,
-                           lower = -Inf, upper = Inf) {
+                           lower = -Inf, upper = Inf, fn, gr = NULL) {
+  h <- tryCatch(suppressWarnings(stats::optimHess(par, fn, gr)),
+                error = function(e) NULL)
+  if (is.matrix(h) && all(is.finite(h))) return(-h)
   bounded_ll <- function(theta) {
     if (any(theta < lower | theta > upper)) return(NA_real_)
     if (!is.null(constraint) && !constraint$support(theta)) return(NA_real_)
@@ -107,7 +112,7 @@ bfgs <- function(max_iter = 100L, tol = 1e-8, report = 0L) {
       hessian = FALSE
     )
 
-    hessian <- .optim_hessian(result$par, loglike, constraint = constraint)
+    hessian <- .optim_hessian(result$par, loglike, constraint = constraint, fn = fn, gr = gr)
     .optim_to_mle(result, "bfgs", hessian = hessian)
   }
 }
@@ -170,7 +175,8 @@ lbfgsb <- function(lower = -Inf, upper = Inf, max_iter = 100L, tol = 1e-8) {
 
     hessian <- .optim_hessian(
       result$par, loglike,
-      constraint = problem$constraint, lower = lower, upper = upper
+      constraint = problem$constraint, lower = lower, upper = upper,
+      fn = fn, gr = gr
     )
     .optim_to_mle(result, "lbfgsb", hessian = hessian)
   }
@@ -235,7 +241,7 @@ nelder_mead <- function(max_iter = 500L, tol = 1e-8) {
       hessian = FALSE
     )
 
-    hessian <- .optim_hessian(result$par, loglike, constraint = constraint)
+    hessian <- .optim_hessian(result$par, loglike, constraint = constraint, fn = fn)
     .optim_to_mle(result, "nelder_mead", hessian = hessian)
   }
 }
