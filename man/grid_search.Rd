@@ -28,6 +28,10 @@ strategy (e.g., grid_search %>>% gradient_ascent).
 
 The theta0 argument is ignored; the grid is determined by lower/upper/n.
 Points outside the problem's constraint support are skipped.
+
+The best point visited is a place to start from, not a maximum, so the result
+is always reported as not converged. \code{\link{unless_converged}} and early
+stopping in \code{\link{chain}} therefore go on to the next solver.
 }
 \examples{
 \donttest{

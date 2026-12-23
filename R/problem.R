@@ -27,11 +27,14 @@ mle_problem <- function(loglike, ...) {
 #' @rdname mle_problem
 #' @param score Score function (gradient of log-likelihood). If NULL,
 #'   computed numerically via numDeriv::grad when needed.
-#' @param fisher Fisher information matrix function. If NULL, computed
-#'   numerically when needed, with steps scaled to the curvature.
+#' @param fisher Fisher information matrix function, observed or expected. If
+#'   NULL, the observed information is computed numerically when needed, with
+#'   steps scaled to the curvature.
 #' @param constraint Domain constraints as mle_constraint object
-#' @param theta_names Character vector of parameter names for nice output
-#' @param n_obs Number of observations (for AIC/BIC computation)
+#' @param theta_names Character vector of parameter names. Every solver puts them
+#'   on the estimate, so \code{coef()} and \code{confint()} show them.
+#' @param n_obs Number of observations. Every solver stores it in the result, where
+#'   \code{nobs()} and \code{BIC()} find it.
 #' @param cache_derivatives Logical; if TRUE and score/fisher are computed
 #'   numerically, cache the most recent result to avoid redundant computation.
 #'   This is particularly useful during line search where the same point may
@@ -224,10 +227,32 @@ get_score <- function(problem) {
   } else {
     make_cached_derivative(
       problem,
-      function(theta) numDeriv::grad(problem$loglike, theta),
+      function(theta) {
+        .numerical_score(problem$loglike, theta, problem$constraint$support)
+      },
       "score"
     )
   }
+}
+
+# Gradient of the log-likelihood by numDeriv or, where that would step outside
+# the support, by differences that stay inside it (one-sided at the edge).
+.numerical_score <- function(loglike, theta, support) {
+  score <- tryCatch(suppressWarnings(numDeriv::grad(loglike, theta)),
+                    error = function(e) NA_real_)
+  if (all(is.finite(score))) return(score)
+
+  vapply(seq_along(theta), function(i) {
+    h <- .Machine$double.eps^(1 / 3) * max(abs(theta[i]), 1e-2)
+    for (attempt in 1:60) {
+      ends <- lapply(c(-h, h), function(d) replace(theta, i, theta[i] + d))
+      inside <- vapply(ends, function(end) isTRUE(support(end)), logical(1))
+      if (any(inside)) break
+      h <- h / 2
+    }
+    ends[!inside] <- list(theta)
+    (loglike(ends[[2]]) - loglike(ends[[1]])) / (ends[[2]][i] - ends[[1]][i])
+  }, numeric(1))
 }
 
 #' Get Fisher information function from problem
@@ -256,7 +281,10 @@ get_fisher <- function(problem) {
       function(theta) {
         fisher <- .numerical_fisher(problem$loglike, theta,
                                     problem$constraint$support)
-        if (is.null(fisher)) -numDeriv::hessian(problem$loglike, theta) else fisher
+        if (!is.null(fisher)) return(fisher)
+        # On the edge of the support, or where the log-likelihood is flat
+        tryCatch(-suppressWarnings(numDeriv::hessian(problem$loglike, theta)),
+                 error = function(e) matrix(NA_real_, length(theta), length(theta)))
       },
       "fisher"
     )

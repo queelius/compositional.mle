@@ -20,7 +20,8 @@ sim_anneal(
 
 \item{max_iter}{Maximum number of iterations}
 
-\item{neighbor_sd}{Standard deviation for generating neighbor proposals}
+\item{neighbor_sd}{Standard deviation for generating neighbor proposals. To
+move between modes it should be about as large as the distance between them.}
 
 \item{min_temp}{Minimum temperature before stopping}
 

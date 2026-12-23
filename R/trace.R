@@ -9,6 +9,15 @@
 #' @param every Record every nth iteration (1 = all iterations)
 #' @return An mle_trace configuration object
 #'
+#' @details
+#' \code{gradient_ascent}, \code{newton_raphson}, \code{fisher_scoring},
+#' \code{coordinate_ascent} and \code{sim_anneal} record a trace. The solvers that
+#' call \code{optim} (\code{bfgs}, \code{lbfgsb}, \code{nelder_mead}) and the two
+#' searches ignore this setting and return no trace.
+#'
+#' \code{coordinate_ascent} and \code{sim_anneal} use no gradients. In the trace of
+#' a chain, their gradient norms are \code{NA}.
+#'
 #' @examples
 #' # Track everything
 #' trace <- mle_trace(values = TRUE, path = TRUE, gradients = TRUE)
@@ -218,12 +227,21 @@ merge_traces <- function(results) {
   if (length(traces) == 0) return(NULL)
   if (length(traces) == 1) return(traces[[1]])
 
+  # Records per stage. One solver records each column for all of its records, or
+  # not at all if it has nothing to put there.
+  stage_sizes <- vapply(traces, function(t) {
+    max(0L, length(t$values), nrow(t$path), length(t$gradients), length(t$times))
+  }, integer(1))
+
   all_values <- unlist(lapply(traces, `[[`, "values"))
 
   paths <- Filter(Negate(is.null), lapply(traces, `[[`, "path"))
   merged_path <- if (length(paths) > 0) do.call(rbind, paths) else NULL
 
-  all_gradients <- unlist(lapply(traces, `[[`, "gradients"))
+  all_gradients <- if (any(vapply(traces, function(t) !is.null(t$gradients), NA))) {
+    unlist(Map(function(t, n) t$gradients %||% rep(NA_real_, n),
+               traces, stage_sizes))
+  }
 
   all_times <- NULL
   cumulative_offset <- 0
@@ -233,12 +251,6 @@ merge_traces <- function(results) {
       cumulative_offset <- cumulative_offset + t$total_time
     }
   }
-
-  stage_sizes <- vapply(traces, function(t) {
-    if (!is.null(t$values)) length(t$values)
-    else if (!is.null(t$path)) nrow(t$path)
-    else t$total_iterations
-  }, integer(1))
 
   merged <- list()
   if (length(all_values) > 0) merged$values <- all_values

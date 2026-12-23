@@ -26,6 +26,10 @@ supports box constraints (lower and upper bounds on parameters).
 Unlike the constraint system in mle_problem (which uses projection),
 L-BFGS-B handles box constraints natively within the algorithm.
 Use this when you have simple bound constraints.
+
+The search follows \code{lower} and \code{upper} only, so set them to match the
+problem's constraint. An estimate that breaks the constraint gives a warning
+and is reported as not converged.
 }
 \examples{
 \donttest{

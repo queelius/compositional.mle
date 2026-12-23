@@ -115,3 +115,36 @@ test_that("coordinate_ascent can compose with other solvers", {
   expect_true(abs(result$theta.hat[2] - 2) < 0.01)
   expect_equal(result$solver_info$composition$strategy, "sequential")
 })
+
+test_that("coordinate_ascent finds maxima near a support edge, far away and without line search", {
+  x <- qnorm(ppoints(50), 5, 2)
+  far <- x + 5000
+  normal <- function(x) {
+    mle_problem(
+      loglike = function(t) sum(dnorm(x, t[1], t[2], log = TRUE)),
+      constraint = mle_constraint(function(t) t[2] > 0,
+                                  function(t) c(t[1], max(t[2], 1e-8)))
+    )
+  }
+  normal_mle <- function(x) c(mean(x), sqrt(mean((x - mean(x))^2)))
+  counts <- c(1, 4, 12, 3)
+  multinomial <- mle_problem(
+    loglike = function(p) sum(counts * log(c(p, 1 - sum(p)))),
+    constraint = mle_constraint(function(p) all(p > 0) && sum(p) < 1)
+  )
+
+  cases <- list(
+    "support narrower than the first bracket" = list(
+      coordinate_ascent(), multinomial, rep(0.25, 3), counts[1:3] / sum(counts)),
+    "location far from zero" = list(
+      coordinate_ascent(), normal(far), c(0, 1), normal_mle(far)),
+    "no line search" = list(
+      coordinate_ascent(line_search = FALSE), normal(x), c(4, 1.5), normal_mle(x))
+  )
+  for (label in names(cases)) {
+    case <- cases[[label]]
+    fit <- case[[1]](case[[2]], case[[3]])
+    expect_equal(fit$theta.hat, case[[4]], tolerance = 1e-4, label = label)
+    expect_true(is_converged(fit), label = label)
+  }
+})

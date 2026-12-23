@@ -18,6 +18,7 @@ A new solver function that runs both and picks the best
 \description{
 Runs multiple solvers and returns the best result (highest log-likelihood).
 Useful when unsure which method will work best for a given problem.
+Solvers that fail, or whose estimate breaks the problem's constraint, lose.
 }
 \details{
 For parallel execution or more than 2 solvers, use \code{\link{race}}.

@@ -6,7 +6,7 @@ test_that("algebraic.mle generics work on gradient_ascent result", {
   result <- gradient_ascent(max_iter = 200)(problem, c(0, 1))
 
   expect_length(params(result), 2)
-  expect_equal(params(result)[1], 5, tolerance = 0.5)
+  expect_equal(params(result)[["mu"]], 5, tolerance = 0.5)
   expect_length(se(result), 2)
   expect_true(all(se(result) > 0))
   expect_true(is.numeric(as.numeric(logLik(result))))
@@ -54,7 +54,7 @@ test_that("algebraic.mle generics work on composed chain result", {
   result <- strategy(problem, c(0, 1))
 
   expect_length(params(result), 2)
-  expect_equal(params(result)[1], 5, tolerance = 0.5)
+  expect_equal(params(result)[["mu"]], 5, tolerance = 0.5)
   expect_true(is.numeric(as.numeric(logLik(result))))
   expect_length(se(result), 2)
   expect_true(is.numeric(AIC(result)))

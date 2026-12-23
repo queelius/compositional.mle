@@ -24,7 +24,7 @@
 }
 
 # Convert optim() result (which minimizes) to mle_numerical (which maximizes)
-.optim_to_mle <- function(optim_result, solver_name, hessian = NULL,
+.optim_to_mle <- function(problem, optim_result, solver_name, hessian = NULL,
                           recorder = NULL) {
   if (is.null(hessian) && !is.null(optim_result$hessian)) {
     h <- -optim_result$hessian
@@ -32,10 +32,17 @@
       hessian <- h
     }
   }
+  # Only lbfgsb() can end outside: it follows its own box, not the constraint
+  inside <- isTRUE(problem$constraint$support(optim_result$par))
+  if (!inside) {
+    warning(solver_name, ": the estimate is outside the constraint of the ",
+            "problem. Set lower and upper to match it.", call. = FALSE)
+  }
   .build_result(
+    problem,
     theta = optim_result$par,
     ll = -optim_result$value,
-    converged = optim_result$convergence == 0,
+    converged = optim_result$convergence == 0 && inside,
     hessian = hessian,
     solver_name = solver_name,
     iterations = optim_result$counts["function"],
@@ -96,9 +103,14 @@ bfgs <- function(max_iter = 100L, tol = 1e-8, report = 0L) {
       theta0 <- constraint$project(theta0)
     }
 
+    best <- list(par = theta0, value = Inf)
     fn <- function(theta) {
       if (!constraint$support(theta)) return(Inf)
-      -loglike(theta)
+      value <- -loglike(theta)
+      if (is.finite(value) && value < best$value) {
+        best <<- list(par = theta, value = value)
+      }
+      value
     }
 
     gr <- function(theta) {
@@ -119,9 +131,12 @@ bfgs <- function(max_iter = 100L, tol = 1e-8, report = 0L) {
       ),
       hessian = FALSE
     )
+    # optim() may move a rounding error past the last point it evaluated, which
+    # can be just outside the support
+    if (!constraint$support(result$par)) result[names(best)] <- best
 
     hessian <- .optim_hessian(result$par, loglike, constraint = constraint)
-    .optim_to_mle(result, "bfgs", hessian = hessian)
+    .optim_to_mle(problem, result, "bfgs", hessian = hessian)
   }
 }
 
@@ -140,6 +155,10 @@ bfgs <- function(max_iter = 100L, tol = 1e-8, report = 0L) {
 #' Unlike the constraint system in mle_problem (which uses projection),
 #' L-BFGS-B handles box constraints natively within the algorithm.
 #' Use this when you have simple bound constraints.
+#'
+#' The search follows \code{lower} and \code{upper} only, so set them to match the
+#' problem's constraint. An estimate that breaks the constraint gives a warning
+#' and is reported as not converged.
 #'
 #' @examples
 #' \donttest{
@@ -188,7 +207,7 @@ lbfgsb <- function(lower = -Inf, upper = Inf, max_iter = 100L, tol = 1e-8) {
       result$par, loglike,
       constraint = problem$constraint, lower = lower, upper = upper
     )
-    .optim_to_mle(result, "lbfgsb", hessian = hessian)
+    .optim_to_mle(problem, result, "lbfgsb", hessian = hessian)
   }
 }
 
@@ -252,6 +271,6 @@ nelder_mead <- function(max_iter = 500L, tol = 1e-8) {
     )
 
     hessian <- .optim_hessian(result$par, loglike, constraint = constraint)
-    .optim_to_mle(result, "nelder_mead", hessian = hessian)
+    .optim_to_mle(problem, result, "nelder_mead", hessian = hessian)
   }
 }

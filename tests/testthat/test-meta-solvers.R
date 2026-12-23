@@ -319,3 +319,37 @@ test_that("race preserves one result slot per solver including failures", {
   expect_equal(result$solver_info$composition$winner_index, 2L)
   expect_error(race(failed, failed)(problem, 0), "All solvers in race failed")
 })
+
+test_that("the best point of a search does not count as converged", {
+  problem <- make_normal_problem(fisher = TRUE)
+  mle <- coef(newton_raphson()(problem, c(5, 2)))
+  grid <- grid_search(lower = c(-10, 0.1), upper = c(10, 5), n = 5)
+  random <- random_search(uniform_sampler(c(-10, 0.1), c(10, 5)), n = 5)
+
+  stopping <- chain(grid, newton_raphson(), early_stop = is_converged)
+  expect_equal(coef(stopping(problem, c(0, 1))), mle, tolerance = 1e-6)
+
+  refining <- unless_converged(random, newton_raphson())
+  expect_equal(coef(refining(problem, c(0, 1))), mle, tolerance = 1e-6)
+})
+
+test_that("an estimate outside the constraint never wins", {
+  # The unconstrained maximum is at -1. lbfgsb() without bounds goes there.
+  problem <- mle_problem(
+    loglike = function(t) -(t + 1)^2,
+    constraint = mle_constraint(function(t) t >= 0, function(t) max(t, 0))
+  )
+  expect_warning(alone <- lbfgsb()(problem, 2))
+  expect_false(is_converged(alone))
+
+  start <- uniform_sampler(0, 3)
+  strategies <- list(
+    race(lbfgsb(), gradient_ascent()),
+    lbfgsb() %|% gradient_ascent(),
+    with_restarts(lbfgsb() %|% gradient_ascent(), n = 2, sampler = start)
+  )
+  for (strategy in strategies) {
+    expect_equal(suppressWarnings(strategy(problem, 2))$theta.hat, 0)
+  }
+  expect_error(suppressWarnings(with_restarts(lbfgsb(), n = 2, sampler = start)(problem, 2)))
+})

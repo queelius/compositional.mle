@@ -16,7 +16,8 @@ A data frame with columns:
   \itemize{
     \item \code{iteration}: Iteration number
     \item \code{loglike}: Log-likelihood value (if traced)
-    \item \code{grad_norm}: Gradient norm (if traced)
+    \item \code{grad_norm}: Gradient norm (if traced), \code{NA} for stages
+      of a chain whose solver uses no gradients
     \item \code{time}: Elapsed time in seconds (if traced)
     \item \code{theta_1}, \code{theta_2}, ...: Parameter values (if path traced)
   }

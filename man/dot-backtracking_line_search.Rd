@@ -8,13 +8,17 @@
   loglike,
   theta,
   direction,
-  max_step,
+  step_size,
   backtrack_ratio,
   min_step,
   constraint
 )
 }
+\arguments{
+\item{step_size}{First multiple of \code{direction} to try}
+}
 \description{
-Backtracking line search
+Tries \code{theta + step_size * direction}, then ever shorter steps, until
+the log-likelihood rises.
 }
 \keyword{internal}

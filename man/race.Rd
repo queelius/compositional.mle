@@ -25,8 +25,8 @@ and results collected with \code{future::value()}. The current future plan
 determines how parallelization happens (e.g., \code{plan(multisession)} for
 multi-process execution).
 
-Failed solvers (those that throw errors) are ignored. If all solvers fail,
-an error is thrown.
+Failed solvers are ignored: those that throw errors, and those whose estimate
+breaks the problem's constraint. If all solvers fail, an error is thrown.
 }
 \examples{
 # Race three methods sequentially

@@ -21,7 +21,9 @@ gradient_ascent(
 
 \item{max_iter}{Maximum number of iterations}
 
-\item{tol}{Convergence tolerance (on parameter change)}
+\item{tol}{Tolerance. Iteration stops when the parameters change by less than
+this, and the result counts as converged when a further Newton step is
+predicted to raise the log-likelihood by less than this.}
 
 \item{backtrack_ratio}{Step size reduction factor for line search (0 < r < 1)}
 
@@ -43,6 +45,9 @@ of log-likelihood). With line search enabled, the step size is adaptively
 chosen to ensure the log-likelihood increases.
 
 The solver respects constraints defined in the problem via projection.
+
+Convergence is judged at the final estimate, so it does not depend on which
+stopping rule ended the search. See \code{\link{is_converged}}.
 }
 \examples{
 # Create a solver with default parameters

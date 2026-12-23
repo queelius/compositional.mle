@@ -11,6 +11,40 @@
   near 1000 they reported 0.145 instead of 0.100. Refit any model like that if
   you relied on its standard errors.
 * `lbfgsb()` no longer stops with an error when its search touches a bound.
+* `newton_raphson()` and `fisher_scoring()` now try the full Newton step first.
+  Every step used to be cut to length 1 or less, so the solver could stop far
+  from the maximum: starting 1000 away, it was still 950 away after 50 iterations.
+  Where the log-likelihood is not concave, the step now always leads uphill. If
+  you used either with its default settings, check `is_converged()` and refit
+  where it was `FALSE`.
+* `gradient_ascent()`, `newton_raphson()` and `fisher_scoring()` now report
+  convergence correctly. They said `FALSE` for most fits that were exact, and
+  could say `TRUE` after a very small step far from the maximum. The new rule
+  does not depend on the units of the data. Estimates from `gradient_ascent()` do
+  not change.
+* `grid_search()` and `random_search()` no longer report convergence. With
+  `chain(early_stop = )` or `unless_converged()`, the best grid point used to be
+  returned as the final estimate. Refit if you used either that way.
+* `coordinate_ascent()` could stop at the wrong place and report convergence when
+  the support was narrow, as for probabilities, or with `line_search = FALSE`. It
+  also could not reach estimates far from zero. Refit in those cases.
+* `race()`, `%|%` and `with_restarts()` no longer return an estimate that breaks
+  the problem's constraint. `lbfgsb()` follows only its own bounds. It now warns
+  and reports no convergence if its estimate breaks the constraint. Refit if you
+  raced `lbfgsb()` without bounds that match the constraint.
+* Solvers no longer fail when the maximum is on the edge of the support and the
+  score is numerical.
+* `theta_names` and `n_obs` from `mle_problem()` now reach the result, so
+  `coef()` and `confint()` show the names and `BIC()` works. Code that compares
+  estimates with unnamed numbers may need `unname()`.
+* `optimization_path()` and `plot()` no longer invent gradient norms for a chain
+  that mixes solvers with and without gradients. The missing ones are `NA`.
+* Documentation: `with_subsampling()` was advertised for mini-batch fitting, which
+  does not work with these solvers. Do not rely on estimates obtained that way.
+  `fisher_scoring()` uses expected information only if you supply it. The README
+  example of a global search now finds the global maximum. The ecosystem vignette
+  called `mle_weighted()`, which no longer exists, and its likelihood ratio
+  example gave p = 6e-42 where the answer is 0.57. Its code now runs.
 
 # compositional.mle 2.0.1
 
@@ -36,7 +70,8 @@
   `$diagnostics$final_temp` for sim_anneal, `$diagnostics$cycles` for
   coordinate_ascent).
 * `is_mle_numerical()` replaced by `is_solver_result()`.
-* `compose()` removed from exports — use `chain()` instead (superset with `early_stop`).
+* `compose()` is now internal, though still exported. Use `chain()` instead
+  (superset with `early_stop`).
 * `mle_problem()` is now an S3 generic dispatching on its first argument.
 * Requires `algebraic.mle >= 2.0.0`.
 

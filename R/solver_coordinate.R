@@ -5,8 +5,10 @@
 #' when the likelihood decomposes nicely along coordinate directions.
 #'
 #' @param max_cycles Maximum number of full cycles through all parameters
-#' @param tol Convergence tolerance on log-likelihood change
-#' @param learning_rate Step size for non-line-search mode (default 0.1)
+#' @param tol Convergence tolerance on log-likelihood change, and on the step size
+#'   in non-line-search mode
+#' @param learning_rate First step size for non-line-search mode (default 0.1).
+#'   The step for a coordinate is halved whenever it does not help.
 #' @param line_search Use line search for each coordinate (slower but more robust)
 #' @param cycle_order Order of cycling: "sequential" (1,2,...,p) or "random"
 #' @param verbose Logical; if TRUE and the \pkg{cli} package is installed,
@@ -84,6 +86,7 @@ coordinate_ascent <- function(
 
     converged <- FALSE
     total_iter <- 0L
+    steps <- rep(learning_rate, n_params)
 
     for (cycle in seq_len(max_cycles)) {
       ll_start <- ll_current
@@ -124,20 +127,20 @@ coordinate_ascent <- function(
           if (is.finite(ll_plus) && is.finite(ll_minus)) {
             grad_j <- (ll_plus - ll_minus) / (2 * eps)
             theta_new <- theta
-            theta_new[j] <- theta[j] + learning_rate * sign(grad_j)
+            theta_new[j] <- theta[j] + steps[j] * sign(grad_j)
 
-            if (constraint$support(theta_new)) {
-              ll_new <- loglike(theta_new)
-              if (is.finite(ll_new) && ll_new > ll_current) {
-                theta <- theta_new
-                ll_current <- ll_new
-              }
+            ll_new <- if (constraint$support(theta_new)) loglike(theta_new) else -Inf
+            if (is.finite(ll_new) && ll_new > ll_current) {
+              theta <- theta_new
+              ll_current <- ll_new
+            } else {
+              steps[j] <- steps[j] / 2
             }
           }
         }
       }
 
-      if (abs(ll_current - ll_start) < tol) {
+      if (abs(ll_current - ll_start) < tol && (line_search || all(steps < tol))) {
         converged <- TRUE
         break
       }
@@ -148,7 +151,7 @@ coordinate_ascent <- function(
     fisher <- .numerical_fisher(loglike, theta, constraint$support)
     hessian <- if (!is.null(fisher)) -fisher else NULL
 
-    .build_result(theta, ll_current, converged, hessian,
+    .build_result(problem, theta, ll_current, converged, hessian,
                   "coordinate_ascent", total_iter, recorder,
                   diagnostics = list(cycles = cycle))
   }
@@ -163,29 +166,33 @@ coordinate_ascent <- function(
 #' @param constraint Constraint object
 #' @keywords internal
 .coordinate_line_search <- function(loglike, theta, coord, constraint,
-                                     max_iter = 50, tol = 1e-8) {
+                                     max_iter = 100, tol = 1e-8) {
   f <- function(x) {
     theta_test <- theta
     theta_test[coord] <- x
     if (!constraint$support(theta_test)) return(-Inf)
-    tryCatch(loglike(theta_test), error = function(e) -Inf)
+    value <- tryCatch(loglike(theta_test), error = function(e) -Inf)
+    if (is.finite(value)) value else -Inf
   }
 
   current_val <- theta[coord]
   current_ll <- f(current_val)
 
-  # Find bracket by expanding search
-  # Start with a unit interval around current value
-  a <- current_val - 1
-  b <- current_val + 1
-
-  # Expand until we have a proper bracket or hit limits
-  while (f(a) > current_ll && abs(a) < 1000) {
-    a <- a - 1
+  # Bracket the maximum, starting one unit either side. An end moves out while
+  # the log-likelihood is higher there, then back in until it is finite. Between
+  # two finite ends the section search can compare any pair of points.
+  bracket_end <- function(side) {
+    width <- 1
+    while (f(current_val + side * width) > current_ll && width < 1e100) {
+      width <- 2 * width
+    }
+    while (f(current_val + side * width) == -Inf && width > 1e-100) {
+      width <- width / 2
+    }
+    current_val + side * width
   }
-  while (f(b) > current_ll && abs(b) < 1000) {
-    b <- b + 1
-  }
+  a <- bracket_end(-1)
+  b <- bracket_end(1)
 
   # Golden ratio
   phi <- (1 + sqrt(5)) / 2
@@ -199,7 +206,7 @@ coordinate_ascent <- function(
 
   # Golden section search to maximize
   for (i in seq_len(max_iter)) {
-    if (abs(b - a) < tol) break
+    if (abs(b - a) < tol * min(1, abs(current_val))) break
 
     if (f1 > f2) {
       b <- x2

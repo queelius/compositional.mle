@@ -14,27 +14,29 @@ A solver function with signature (problem, theta0, trace) ->
   mle_result
 }
 \description{
-Variant of Newton-Raphson that uses the expected Fisher information
-instead of the observed Fisher. Can be more stable for some problems.
+Newton-Raphson run with the information matrix that you supply as
+\code{fisher} in \code{\link{mle_problem}}. This is Fisher scoring if that
+function returns the expected information.
 }
 \details{
-Fisher scoring is identical to Newton-Raphson when the expected and
-observed Fisher information are equal (e.g., exponential families).
-For other models, it may have different convergence properties.
+The package cannot work out expected information for you. If the problem has no
+\code{fisher} function, the observed information is computed numerically and
+this solver is the same as \code{\link{newton_raphson}}.
+
+The expected and observed information agree for exponential families in their
+natural parameters. For other models they differ. Scoring can then be steadier
+far from the optimum, because the expected information is never negative.
 }
 \examples{
 \donttest{
 set.seed(42)
-x <- rnorm(50, 5, 2)
+x <- rcauchy(50, location = 3)
+# The expected information about a Cauchy location is n / 2
 problem <- mle_problem(
-  loglike = function(theta) sum(dnorm(x, theta[1], theta[2], log = TRUE)),
-  constraint = mle_constraint(
-    support = function(theta) theta[2] > 0,
-    project = function(theta) c(theta[1], max(theta[2], 1e-8))
-  )
+  loglike = function(theta) sum(dcauchy(x, theta, log = TRUE)),
+  fisher = function(theta) matrix(length(x) / 2)
 )
-solver <- fisher_scoring()
-result <- solver(problem, c(4, 1.5))
+result <- fisher_scoring()(problem, median(x))
 }
 
 }

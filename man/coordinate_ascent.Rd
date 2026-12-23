@@ -16,11 +16,13 @@ coordinate_ascent(
 \arguments{
 \item{max_cycles}{Maximum number of full cycles through all parameters}
 
-\item{tol}{Convergence tolerance on log-likelihood change}
+\item{tol}{Convergence tolerance on log-likelihood change, and on the step size
+in non-line-search mode}
 
 \item{line_search}{Use line search for each coordinate (slower but more robust)}
 
-\item{learning_rate}{Step size for non-line-search mode (default 0.1)}
+\item{learning_rate}{First step size for non-line-search mode (default 0.1).
+The step for a coordinate is halved whenever it does not help.}
 
 \item{cycle_order}{Order of cycling: "sequential" (1,2,...,p) or "random"}
 

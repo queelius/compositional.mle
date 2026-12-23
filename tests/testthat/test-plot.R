@@ -112,3 +112,22 @@ test_that("optimization_path works on trace_data directly", {
   expect_s3_class(path_df, "data.frame")
   expect_true(nrow(path_df) > 0)
 })
+
+test_that("a chain records no gradient norm for stages without gradients", {
+  set.seed(1)
+  problem <- mle_problem(function(theta) -sum((theta - c(3, 2))^2))
+  strategy <- sim_anneal(max_iter = 51) %>>% gradient_ascent(max_iter = 5)
+  fit <- strategy(problem, c(20, 0),
+                  mle_trace(values = TRUE, path = TRUE, gradients = TRUE))
+  path <- optimization_path(fit)
+
+  expect_true(all(is.na(path$grad_norm[1:51])))
+  refined <- as.matrix(path[-(1:51), c("theta_1", "theta_2")])
+  expect_equal(path$grad_norm[-(1:51)],
+               unname(apply(refined, 1, function(t) 2 * sqrt(sum((t - c(3, 2))^2)))),
+               tolerance = 1e-6)
+
+  pdf(NULL)
+  on.exit(dev.off())
+  expect_no_error(plot(fit))
+})

@@ -12,7 +12,9 @@ num_iterations(x, ...)
 \item{...}{Additional arguments (unused)}
 }
 \value{
-Number of iterations, or \code{NA_integer_} if not available.
+Number of iterations, or \code{NA_integer_} if not available. For
+  \code{bfgs}, \code{lbfgsb}, \code{nelder_mead} and the two searches this is the
+  number of function evaluations. For a chain it covers the last solver only.
 }
 \description{
 Get number of iterations

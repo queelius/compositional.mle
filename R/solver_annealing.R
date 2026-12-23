@@ -8,7 +8,8 @@
 #' @param temp_init Initial temperature (higher = more exploration)
 #' @param cooling_rate Temperature reduction factor per iteration (0 < r < 1)
 #' @param max_iter Maximum number of iterations
-#' @param neighbor_sd Standard deviation for generating neighbor proposals
+#' @param neighbor_sd Standard deviation for generating neighbor proposals. To
+#'   move between modes it should be about as large as the distance between them.
 #' @param min_temp Minimum temperature before stopping
 #' @param verbose Logical; if TRUE and the \pkg{cli} package is installed,
 #'   display progress during optimization. Default is FALSE.
@@ -136,7 +137,7 @@ sim_anneal <- function(
     fisher <- .numerical_fisher(loglike, best_theta, constraint$support)
     hessian <- if (!is.null(fisher)) -fisher else NULL
 
-    .build_result(best_theta, best_ll, temp < min_temp, hessian,
+    .build_result(problem, best_theta, best_ll, temp < min_temp, hessian,
                   "sim_anneal", iter, recorder,
                   diagnostics = list(
                     final_temp = temp,

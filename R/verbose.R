@@ -210,18 +210,31 @@ NULL
   h
 }
 
-# Build an mle_numerical result from iterative solver output
-.build_result <- function(theta, ll, converged, hessian, solver_name,
-                          iterations, recorder, n_obs = NULL,
-                          diagnostics = list()) {
+# Build an mle_numerical result from iterative solver output. The parameter names
+# and the number of observations come from the problem.
+.build_result <- function(problem, theta, ll, converged, hessian, solver_name,
+                          iterations, recorder, diagnostics = list()) {
+  if (!is.null(problem$theta_names)) {
+    if (length(problem$theta_names) == length(theta)) {
+      names(theta) <- problem$theta_names
+    } else {
+      warning("theta_names has ", length(problem$theta_names),
+              " names for ", length(theta), " parameters. They are not used.",
+              call. = FALSE)
+    }
+  }
+  ll <- unname(ll)
   sol <- list(
     par = theta,
     value = ll,
     convergence = if (converged) 0L else 1L,
     hessian = hessian
   )
-  mle <- algebraic.mle::mle_numerical(sol = sol, superclasses = "solver_result")
-  if (!is.null(n_obs)) mle$nobs <- n_obs
+  mle <- algebraic.mle::mle_numerical(
+    sol = sol,
+    options = list(nobs = problem$n_obs),
+    superclasses = "solver_result"
+  )
   mle$solver_info <- list(
     name = solver_name,
     iterations = as.integer(iterations),

@@ -101,6 +101,15 @@ compose <- function(...) {
   }
 }
 
+# Run a solver. NULL if it fails or if its estimate breaks the constraint.
+.attempt <- function(solver, problem, theta0, trace) {
+  result <- tryCatch(solver(problem, theta0, trace), error = function(e) NULL)
+  if (!is.null(result) && !isTRUE(problem$constraint$support(result$theta.hat))) {
+    return(NULL)
+  }
+  result
+}
+
 #' Race Multiple Solvers
 #'
 #' Runs multiple solvers (optionally in parallel) and returns the best result
@@ -117,8 +126,8 @@ compose <- function(...) {
 #' determines how parallelization happens (e.g., \code{plan(multisession)} for
 #' multi-process execution).
 #'
-#' Failed solvers (those that throw errors) are ignored. If all solvers fail,
-#' an error is thrown.
+#' Failed solvers are ignored: those that throw errors, and those whose estimate
+#' breaks the problem's constraint. If all solvers fail, an error is thrown.
 #'
 #' @examples
 #' # Race three methods sequentially
@@ -154,16 +163,13 @@ race <- function(..., parallel = FALSE) {
         force(theta0)
         force(trace)
         future::future({
-          tryCatch(s(problem, theta0, trace), error = function(e) NULL)
+          .attempt(s, problem, theta0, trace)
         }, seed = TRUE, packages = "compositional.mle")
       })
       results <- lapply(futures, future::value)
     } else {
       for (i in seq_along(solvers)) {
-        results[i] <- list(tryCatch(
-          solvers[[i]](problem, theta0, trace),
-          error = function(e) NULL
-        ))
+        results[i] <- list(.attempt(solvers[[i]], problem, theta0, trace))
       }
     }
 
@@ -191,6 +197,7 @@ race <- function(..., parallel = FALSE) {
 #'
 #' Runs multiple solvers and returns the best result (highest log-likelihood).
 #' Useful when unsure which method will work best for a given problem.
+#' Solvers that fail, or whose estimate breaks the problem's constraint, lose.
 #'
 #' For parallel execution or more than 2 solvers, use \code{\link{race}}.
 #'
@@ -213,8 +220,8 @@ race <- function(..., parallel = FALSE) {
   stopifnot(is.function(s1), is.function(s2))
 
   function(problem, theta0, trace = mle_trace()) {
-    result1 <- tryCatch(s1(problem, theta0, trace), error = function(e) NULL)
-    result2 <- tryCatch(s2(problem, theta0, trace), error = function(e) NULL)
+    result1 <- .attempt(s1, problem, theta0, trace)
+    result2 <- .attempt(s2, problem, theta0, trace)
 
     if (is.null(result1) && is.null(result2)) {
       stop("All solvers in parallel race failed")
@@ -245,6 +252,8 @@ race <- function(..., parallel = FALSE) {
 #' The sampler generates candidate starting points, which are automatically
 #' filtered/projected using the problem's constraint. This means samplers
 #' can be simple distributions without constraint awareness.
+#' Starts are ignored if the solver fails or its estimate breaks the constraint.
+#' If all of them are, an error is thrown.
 #'
 #' @param solver A solver function
 #' @param n Number of restarts (including the provided theta0)
@@ -293,10 +302,7 @@ with_restarts <- function(solver, n, sampler, max_reject = 100L) {
     loglikes <- rep(-Inf, n)
 
     for (i in seq_len(n)) {
-      results[i] <- list(tryCatch(
-        solver(problem, starts[[i]], trace),
-        error = function(e) NULL
-      ))
+      results[i] <- list(.attempt(solver, problem, starts[[i]], trace))
       if (!is.null(results[[i]]) && !is.null(results[[i]]$loglike)) {
         loglikes[i] <- results[[i]]$loglike
       }

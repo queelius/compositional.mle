@@ -17,6 +17,22 @@ Logical indicating convergence
 \description{
 Check if solver converged
 }
+\details{
+What \code{TRUE} means depends on the solver:
+\itemize{
+  \item \code{gradient_ascent}, \code{newton_raphson}, \code{fisher_scoring}: the
+    estimate is a maximum to working precision. A further Newton step is
+    predicted to raise the log-likelihood by less than \code{tol}, or by less
+    than rounding error can show.
+  \item \code{coordinate_ascent}: a full cycle raised the log-likelihood by less
+    than \code{tol}.
+  \item \code{bfgs}, \code{lbfgsb}, \code{nelder_mead}: \code{optim} returned
+    convergence code 0.
+  \item \code{sim_anneal}: the temperature reached \code{min_temp}. This says
+    nothing about the estimate.
+  \item \code{grid_search}, \code{random_search}: never \code{TRUE}.
+}
+}
 \examples{
 \donttest{
 problem <- mle_problem(
