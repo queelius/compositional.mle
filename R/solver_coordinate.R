@@ -145,7 +145,7 @@ coordinate_ascent <- function(
 
     progress$finish(converged, cycle, ll_current)
 
-    fisher <- .numerical_fisher(loglike, theta)
+    fisher <- .numerical_fisher(loglike, theta, constraint$support)
     hessian <- if (!is.null(fisher)) -fisher else NULL
 
     .build_result(theta, ll_current, converged, hessian,

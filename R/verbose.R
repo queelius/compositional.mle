@@ -114,12 +114,77 @@ NULL
   theta0
 }
 
-# Compute Fisher information numerically, returning NULL on failure
-.numerical_fisher <- function(loglike, theta) {
-  tryCatch({
-    h <- suppressWarnings(numDeriv::hessian(loglike, theta))
-    if (is.matrix(h) && all(is.finite(h))) -h else NULL
-  }, error = function(e) NULL)
+# Observed information (minus the Hessian of the log-likelihood) by central
+# differences, or NULL if it cannot be computed. `support` says which parameter
+# values the log-likelihood may be evaluated at.
+#
+# Each step is the distance over which the log-likelihood changes by a set small
+# amount, about a tenth of a standard error at the maximum. The result therefore
+# does not depend on the units of the data or the size of the parameter, unlike
+# numDeriv::hessian (steps relative to the parameter) and optimHess (fixed steps).
+.numerical_fisher <- function(loglike, theta, support = function(theta) TRUE) {
+  ll <- function(x) {
+    value <- if (support(x)) {
+      tryCatch(suppressWarnings(loglike(x)), error = function(e) NA_real_)
+    } else {
+      NA_real_
+    }
+    if (is.finite(value)) value else NA_real_
+  }
+  ll0 <- ll(theta)
+  if (is.na(ll0)) return(NULL)
+
+  steps <- vapply(seq_along(theta), .curvature_step, numeric(1),
+                  ll = ll, theta = theta, ll0 = ll0)
+  if (anyNA(steps)) return(NULL)
+
+  # Smaller steps are only needed where a corner leaves the support
+  for (shrink in c(1, 1 / 4, 1 / 16)) {
+    coarse <- .second_differences(ll, theta, steps * shrink, ll0)
+    fine <- .second_differences(ll, theta, steps * shrink / 2, ll0)
+    fisher <- -(4 * fine - coarse) / 3
+    if (all(is.finite(fisher))) return(fisher)
+  }
+  NULL
+}
+
+# The step in coordinate i that changes the log-likelihood by about `target`,
+# averaged over both directions. NA if there is none, as on a flat direction or
+# at the edge of the support.
+.curvature_step <- function(i, ll, theta, ll0, target = 0.005) {
+  too_small <- 0
+  too_big <- Inf
+  h <- if (theta[i] == 0) 1e-3 else 1e-3 * abs(theta[i])
+  for (attempt in 1:100) {
+    e <- replace(numeric(length(theta)), i, h)
+    change <- abs(ll(theta + e) + ll(theta - e) - 2 * ll0) / 2
+    if (!is.na(change) && change > target / 2 && change < 2 * target) return(h)
+    if (is.na(change) || change > target) too_big <- h else too_small <- h
+    h <- if (too_small == 0) {
+      h / 4
+    } else if (is.infinite(too_big)) {
+      h * 4
+    } else {
+      sqrt(too_small * too_big)
+    }
+  }
+  NA_real_
+}
+
+.second_differences <- function(ll, theta, steps, ll0) {
+  p <- length(theta)
+  e <- diag(steps, p)
+  h <- matrix(0, p, p)
+  for (i in seq_len(p)) {
+    h[i, i] <- (ll(theta + e[, i]) + ll(theta - e[, i]) - 2 * ll0) / steps[i]^2
+    for (j in seq_len(i - 1)) {
+      h[i, j] <- h[j, i] <-
+        (ll(theta + e[, i] + e[, j]) - ll(theta + e[, i] - e[, j]) -
+           ll(theta - e[, i] + e[, j]) + ll(theta - e[, i] - e[, j])) /
+        (4 * steps[i] * steps[j])
+    }
+  }
+  h
 }
 
 # Build an mle_numerical result from iterative solver output

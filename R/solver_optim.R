@@ -1,18 +1,26 @@
-# Hessian of the log-likelihood at an optim() solution, or NULL if unavailable.
-# Uses optim's own finite differences first (small fixed steps, and the score
-# when supplied). Falls back to numDeriv only when those leave the support.
+# Hessian of the log-likelihood at an optim() solution, or NULL if unavailable
 .optim_hessian <- function(par, loglike, constraint = NULL,
-                           lower = -Inf, upper = Inf, fn, gr = NULL) {
-  h <- tryCatch(suppressWarnings(stats::optimHess(par, fn, gr)),
-                error = function(e) NULL)
-  if (is.matrix(h) && all(is.finite(h))) return(-h)
-  bounded_ll <- function(theta) {
-    if (any(theta < lower | theta > upper)) return(NA_real_)
-    if (!is.null(constraint) && !constraint$support(theta)) return(NA_real_)
-    loglike(theta)
-  }
-  fisher <- .numerical_fisher(bounded_ll, par)
+                           lower = -Inf, upper = Inf) {
+  fisher <- .numerical_fisher(loglike, par, support = function(theta) {
+    all(theta >= lower & theta <= upper) &&
+      (is.null(constraint) || constraint$support(theta))
+  })
   if (!is.null(fisher)) -fisher else NULL
+}
+
+# Central-difference gradient whose steps stay inside a box. They shrink with
+# the parameter, so a rate of 1e-4 is differenced as accurately as a rate of 1.
+.box_gradient <- function(fn, lower, upper) {
+  function(theta) {
+    h <- .Machine$double.eps^(1 / 3) * pmax(abs(theta), 1e-2)
+    below <- pmax(theta - h, lower)
+    above <- pmin(theta + h, upper)
+    vapply(seq_along(theta), function(i) {
+      lo <- replace(theta, i, below[i])
+      hi <- replace(theta, i, above[i])
+      (fn(hi) - fn(lo)) / (above[i] - below[i])
+    }, numeric(1))
+  }
 }
 
 # Convert optim() result (which minimizes) to mle_numerical (which maximizes)
@@ -112,7 +120,7 @@ bfgs <- function(max_iter = 100L, tol = 1e-8, report = 0L) {
       hessian = FALSE
     )
 
-    hessian <- .optim_hessian(result$par, loglike, constraint = constraint, fn = fn, gr = gr)
+    hessian <- .optim_hessian(result$par, loglike, constraint = constraint)
     .optim_to_mle(result, "bfgs", hessian = hessian)
   }
 }
@@ -154,13 +162,16 @@ lbfgsb <- function(lower = -Inf, upper = Inf, max_iter = 100L, tol = 1e-8) {
     stopifnot(is.numeric(theta0))
 
     loglike <- problem$loglike
-    score_fn <- get_score(problem)
 
     if (length(lower) == 1) lower <- rep(lower, length(theta0))
     if (length(upper) == 1) upper <- rep(upper, length(theta0))
 
     fn <- function(theta) -loglike(theta)
-    gr <- function(theta) -score_fn(theta)
+    gr <- if (is.null(problem$.score)) {
+      .box_gradient(fn, lower, upper)
+    } else {
+      function(theta) -problem$.score(theta)
+    }
 
     result <- optim(
       par = theta0,
@@ -175,8 +186,7 @@ lbfgsb <- function(lower = -Inf, upper = Inf, max_iter = 100L, tol = 1e-8) {
 
     hessian <- .optim_hessian(
       result$par, loglike,
-      constraint = problem$constraint, lower = lower, upper = upper,
-      fn = fn, gr = gr
+      constraint = problem$constraint, lower = lower, upper = upper
     )
     .optim_to_mle(result, "lbfgsb", hessian = hessian)
   }
@@ -241,7 +251,7 @@ nelder_mead <- function(max_iter = 500L, tol = 1e-8) {
       hessian = FALSE
     )
 
-    hessian <- .optim_hessian(result$par, loglike, constraint = constraint, fn = fn)
+    hessian <- .optim_hessian(result$par, loglike, constraint = constraint)
     .optim_to_mle(result, "nelder_mead", hessian = hessian)
   }
 }

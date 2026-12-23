@@ -28,7 +28,7 @@ mle_problem <- function(loglike, ...) {
 #' @param score Score function (gradient of log-likelihood). If NULL,
 #'   computed numerically via numDeriv::grad when needed.
 #' @param fisher Fisher information matrix function. If NULL, computed
-#'   numerically via numDeriv::hessian when needed.
+#'   numerically when needed, with steps scaled to the curvature.
 #' @param constraint Domain constraints as mle_constraint object
 #' @param theta_names Character vector of parameter names for nice output
 #' @param n_obs Number of observations (for AIC/BIC computation)
@@ -253,7 +253,11 @@ get_fisher <- function(problem) {
   } else {
     make_cached_derivative(
       problem,
-      function(theta) -numDeriv::hessian(problem$loglike, theta),
+      function(theta) {
+        fisher <- .numerical_fisher(problem$loglike, theta,
+                                    problem$constraint$support)
+        if (is.null(fisher)) -numDeriv::hessian(problem$loglike, theta) else fisher
+      },
       "fisher"
     )
   }

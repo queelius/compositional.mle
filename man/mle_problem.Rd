@@ -41,7 +41,7 @@ mle_problem(loglike, ...)
 computed numerically via numDeriv::grad when needed.}
 
 \item{fisher}{Fisher information matrix function. If NULL, computed
-numerically via numDeriv::hessian when needed.}
+numerically when needed, with steps scaled to the curvature.}
 
 \item{constraint}{Domain constraints as mle_constraint object}
 

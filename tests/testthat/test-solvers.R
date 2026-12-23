@@ -109,6 +109,18 @@ test_that("optim solvers report standard errors that match theory", {
     "location far from zero" = list(
       solver = bfgs(), start = 999, se = 1 / sqrt(sum(2 * dlogis(far, 1000))),
       problem = mle_problem(function(m) sum(dlogis(far, m, 1, log = TRUE)))),
+    "location far from zero, gradient_ascent" = list(
+      solver = gradient_ascent(), start = 999.5,
+      se = 1 / sqrt(sum(2 * dlogis(far, 1000))),
+      problem = mle_problem(function(m) sum(dlogis(far, m, 1, log = TRUE)))),
+    "location far from zero, newton_raphson" = list(
+      solver = newton_raphson(), start = 999.5,
+      se = 1 / sqrt(sum(2 * dlogis(far, 1000))),
+      problem = mle_problem(function(m) sum(dlogis(far, m, 1, log = TRUE)))),
+    "very small rate with a bound just above zero" = list(
+      solver = lbfgsb(lower = 1e-12), start = 2e-5,
+      se = 1 / (mean(slow) * 100 * sqrt(100)),
+      problem = mle_problem(function(r) sum(dexp(100 * slow, r, log = TRUE)))),
     "rate smaller than optim's finite-difference step" = list(
       solver = nelder_mead(tol = 1e-14), start = 6e-4,
       se = 1 / (mean(slow) * sqrt(100)),
@@ -123,5 +135,15 @@ test_that("optim solvers report standard errors that match theory", {
       expect_equal(as.numeric(algebraic.mle::se(fit)), se, tolerance = 0.01,
                    label = case)
     })
+  }
+})
+
+test_that("lbfgsb copes with a search that touches a bound", {
+  x <- qexp(ppoints(50), 0.5)
+  problem <- mle_problem(function(rate) sum(dexp(x, rate, log = TRUE)))
+  for (start in c(0.01, 1, 5, 50)) {
+    fit <- lbfgsb(lower = 1e-10)(problem, start)
+    expect_equal(as.numeric(coef(fit)), 1 / mean(x), tolerance = 1e-4,
+                 label = paste("rate from start", start))
   }
 })

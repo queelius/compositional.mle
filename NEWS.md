@@ -4,6 +4,13 @@
   at or near a constraint boundary. If no finite Hessian can be computed there,
   the fit is returned without one. This also fixes `with_restarts()` around a
   chained solver (#1, @M-Colley).
+* Standard errors no longer depend on the units of the data. Every solver, and
+  `get_fisher()`, now takes finite-difference steps sized by the curvature of the
+  log-likelihood. Earlier versions could be badly wrong when a parameter was
+  large relative to its standard error, or very small. For a logistic location
+  near 1000 they reported 0.145 instead of 0.100. Refit any model like that if
+  you relied on its standard errors.
+* `lbfgsb()` no longer stops with an error when its search touches a bound.
 
 # compositional.mle 2.0.1
 

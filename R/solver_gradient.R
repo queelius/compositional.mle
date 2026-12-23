@@ -128,7 +128,7 @@ gradient_ascent <- function(
     ll_final <- loglike(theta)
     progress$finish(converged, iter, ll_final)
 
-    fisher <- .numerical_fisher(loglike, theta)
+    fisher <- .numerical_fisher(loglike, theta, constraint$support)
     hessian <- if (!is.null(fisher)) -fisher else NULL
 
     .build_result(theta, ll_final, converged, hessian,
