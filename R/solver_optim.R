@@ -1,10 +1,29 @@
+# Compute numerical Hessian safely, returning NULL near boundaries or on failure
+.optim_hessian <- function(par, loglike, constraint = NULL,
+                           lower = -Inf, upper = Inf) {
+  bounded_ll <- function(theta) {
+    if (any(theta < lower | theta > upper)) return(NA_real_)
+    if (!is.null(constraint) && !constraint$support(theta)) return(NA_real_)
+    loglike(theta)
+  }
+  fisher <- .numerical_fisher(bounded_ll, par)
+  if (!is.null(fisher)) -fisher else NULL
+}
+
 # Convert optim() result (which minimizes) to mle_numerical (which maximizes)
-.optim_to_mle <- function(optim_result, solver_name, recorder = NULL) {
+.optim_to_mle <- function(optim_result, solver_name, hessian = NULL,
+                          recorder = NULL) {
+  if (is.null(hessian) && !is.null(optim_result$hessian)) {
+    h <- -optim_result$hessian
+    if (is.matrix(h) && all(is.finite(h))) {
+      hessian <- h
+    }
+  }
   .build_result(
     theta = optim_result$par,
     ll = -optim_result$value,
     converged = optim_result$convergence == 0,
-    hessian = -optim_result$hessian,
+    hessian = hessian,
     solver_name = solver_name,
     iterations = optim_result$counts["function"],
     recorder = recorder,
@@ -85,10 +104,11 @@ bfgs <- function(max_iter = 100L, tol = 1e-8, report = 0L) {
         trace = report,
         REPORT = if (report > 0) report else 1
       ),
-      hessian = TRUE
+      hessian = FALSE
     )
 
-    .optim_to_mle(result, "bfgs")
+    hessian <- .optim_hessian(result$par, loglike, constraint = constraint)
+    .optim_to_mle(result, "bfgs", hessian = hessian)
   }
 }
 
@@ -145,10 +165,14 @@ lbfgsb <- function(lower = -Inf, upper = Inf, max_iter = 100L, tol = 1e-8) {
       lower = lower,
       upper = upper,
       control = list(maxit = max_iter, factr = tol / .Machine$double.eps),
-      hessian = TRUE
+      hessian = FALSE
     )
 
-    .optim_to_mle(result, "lbfgsb")
+    hessian <- .optim_hessian(
+      result$par, loglike,
+      constraint = problem$constraint, lower = lower, upper = upper
+    )
+    .optim_to_mle(result, "lbfgsb", hessian = hessian)
   }
 }
 
@@ -208,9 +232,10 @@ nelder_mead <- function(max_iter = 500L, tol = 1e-8) {
       fn = fn,
       method = "Nelder-Mead",
       control = list(maxit = max_iter, reltol = tol),
-      hessian = TRUE
+      hessian = FALSE
     )
 
-    .optim_to_mle(result, "nelder_mead")
+    hessian <- .optim_hessian(result$par, loglike, constraint = constraint)
+    .optim_to_mle(result, "nelder_mead", hessian = hessian)
   }
 }

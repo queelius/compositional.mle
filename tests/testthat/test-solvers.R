@@ -66,3 +66,21 @@ test_that("random_search finds reasonable starting point", {
 
   expect_true(is_solver_result(result))
 })
+
+test_that("optim solvers handle solutions near constraint boundaries", {
+  prob <- mle_problem(
+    loglike = function(par) -sum(par^2),
+    constraint = mle_constraint(
+      support = function(par) all(par > 0),
+      project = function(par) pmax(par, 1e-10)
+    )
+  )
+
+  nm_res <- nelder_mead()(prob, c(1e-10, 1e-10))
+  expect_true(is_solver_result(nm_res))
+  expect_equal(nm_res$theta.hat, c(1e-10, 1e-10), tolerance = 1e-8)
+
+  bfgs_res <- bfgs()(prob, c(1, 1))
+  expect_true(is_solver_result(bfgs_res))
+  expect_true(is.finite(bfgs_res$loglike))
+})
