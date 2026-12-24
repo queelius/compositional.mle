@@ -316,3 +316,18 @@ test_that("chain() with single solver returns that solver", {
 
   expect_true(is.finite(result$loglike))
 })
+
+test_that("solvers run with verbose = TRUE", {
+  skip_if_not_installed("cli")
+  problem <- mle_problem(function(theta) -(theta - 2)^2)
+  solvers <- list(
+    gradient_ascent(verbose = TRUE),
+    newton_raphson(verbose = TRUE),
+    coordinate_ascent(verbose = TRUE),
+    sim_anneal(max_iter = 200, verbose = TRUE)
+  )
+
+  for (solver in solvers) {
+    expect_no_error(suppressMessages(solver(problem, 0)))
+  }
+})
