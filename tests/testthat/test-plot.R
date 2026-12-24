@@ -112,3 +112,24 @@ test_that("optimization_path works on trace_data directly", {
   expect_s3_class(path_df, "data.frame")
   expect_true(nrow(path_df) > 0)
 })
+
+test_that("merged trace keeps gradients on the iterations that recorded them", {
+  problem <- mle_problem(function(theta) -sum((theta - c(1, 2))^4))
+  strategy <- coordinate_ascent(max_cycles = 2) %>>%
+    gradient_ascent(max_iter = 3)
+  trace <- mle_trace(values = TRUE, gradients = TRUE)
+
+  result <- strategy(problem, c(0, 0), trace = trace)
+  path <- optimization_path(result)
+  stages <- result$solver_info$composition$chain
+
+  # coordinate_ascent records no gradients
+  n_first <- length(stages[[1]]$solver_info$trace_data$values)
+  expect_equal(path$grad_norm,
+               c(rep(NA_real_, n_first),
+                 stages[[2]]$solver_info$trace_data$gradients))
+  expect_output(print(result$solver_info$trace_data), "Gradient norm: [0-9]")
+  pdf(NULL)
+  on.exit(dev.off())
+  expect_no_error(plot(result))
+})

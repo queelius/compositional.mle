@@ -189,9 +189,10 @@ print.mle_trace_data <- function(x, ...) {
   if (!is.null(x$path)) {
     cat("  Path recorded:", nrow(x$path), "points\n")
   }
-  if (!is.null(x$gradients) && length(x$gradients) > 0) {
-    cat("  Gradient norm: ", round(x$gradients[1], 4),
-        " -> ", round(tail(x$gradients, 1), 4), "\n", sep = "")
+  gradients <- x$gradients[!is.na(x$gradients)]
+  if (length(gradients) > 0) {
+    cat("  Gradient norm: ", round(gradients[1], 4),
+        " -> ", round(tail(gradients, 1), 4), "\n", sep = "")
   }
   if (!is.null(x$stages)) {
     cat("  Stages:", length(x$stages), "(composed trace)\n")
@@ -223,7 +224,15 @@ merge_traces <- function(results) {
   paths <- Filter(Negate(is.null), lapply(traces, `[[`, "path"))
   merged_path <- if (length(paths) > 0) do.call(rbind, paths) else NULL
 
+  # Solvers without gradients record none. Fill their rows with NA, so that each
+  # gradient stays on its iteration.
   all_gradients <- unlist(lapply(traces, `[[`, "gradients"))
+  if (length(all_gradients) > 0) {
+    all_gradients <- unlist(lapply(traces, function(t) {
+      n_rows <- max(length(t$values), NROW(t$path), length(t$times))
+      if (is.null(t$gradients)) rep(NA_real_, n_rows) else t$gradients
+    }))
+  }
 
   all_times <- NULL
   cumulative_offset <- 0
