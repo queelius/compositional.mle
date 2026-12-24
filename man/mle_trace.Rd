@@ -38,6 +38,15 @@ The input object, invisibly (for method chaining).
 \description{
 Specifies what information to track during optimization.
 }
+\details{
+\code{gradient_ascent}, \code{newton_raphson}, \code{fisher_scoring},
+\code{coordinate_ascent} and \code{sim_anneal} record a trace. The solvers that
+call \code{optim} (\code{bfgs}, \code{lbfgsb}, \code{nelder_mead}) and the two
+searches ignore this setting and return no trace.
+
+\code{coordinate_ascent} and \code{sim_anneal} use no gradients. In the trace of
+a chain, their gradient norms are \code{NA}.
+}
 \examples{
 # Track everything
 trace <- mle_trace(values = TRUE, path = TRUE, gradients = TRUE)

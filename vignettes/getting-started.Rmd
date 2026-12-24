@@ -32,7 +32,7 @@ The `compositional.mle` package provides **composable** optimization strategies 
 ## Installation
 
 ```{r install, eval=FALSE}
-devtools::install_github("queelius/compositional.mle")
+install.packages("compositional.mle")
 ```
 
 ```{r load}
@@ -89,10 +89,15 @@ result1 <- solver1(problem, c(0, 1))
 result2 <- solver2(problem, c(0, 1))
 result3 <- solver3(problem, c(0, 1))
 
-cat("Gradient ascent:", result1$theta.hat, "\n")
-cat("Newton-Raphson:", result2$theta.hat, "\n")
-cat("BFGS:", result3$theta.hat, "\n")
+cat("Gradient ascent:", result1$theta.hat, " converged:", is_converged(result1), "\n")
+cat("Newton-Raphson:", result2$theta.hat, " converged:", is_converged(result2), "\n")
+cat("BFGS:", result3$theta.hat, " converged:", is_converged(result3), "\n")
 ```
+
+Always look at `is_converged()`. Here BFGS fails and says so. The start is far
+from the data, so its first step is huge and lands where the log-likelihood is
+almost flat. A better start solves this, and the next section shows how to chain
+solvers so that one supplies it.
 
 ## Composing Solvers
 
@@ -101,12 +106,12 @@ cat("BFGS:", result3$theta.hat, "\n")
 Chain solvers for coarse-to-fine optimization:
 
 ```{r sequential}
-# Grid search finds a good region, then gradient ascent refines
+# Grid search finds a good region, then BFGS refines
 strategy <- grid_search(lower = c(-10, 0.5), upper = c(10, 5), n = 5) %>>%
-  gradient_ascent(max_iter = 50)
+  bfgs()
 
 result <- strategy(problem, theta0 = c(0, 1))
-cat("Result:", result$theta.hat, "\n")
+cat("Result:", result$theta.hat, " converged:", is_converged(result), "\n")
 ```
 
 ### Three-Stage Refinement
@@ -147,7 +152,7 @@ strategy <- with_restarts(
 )
 
 result <- strategy(problem, theta0 = c(0, 1))
-cat("Best restart:", result$solver_info$composition$best_restart, "of", result$solver_info$composition$n_restarts, "\n")
+cat("Best restart:", result$solver_info$composition$winner_index, "of", result$solver_info$composition$n_restarts, "\n")
 cat("Result:", result$theta.hat, "\n")
 ```
 
@@ -202,20 +207,6 @@ problem_constrained <- mle_problem(
 ```
 
 ## Function Transformers
-
-### Stochastic Gradient (Mini-batching)
-
-For large datasets, subsample observations:
-
-```{r subsampling, eval=FALSE}
-# Original log-likelihood uses all data
-loglike_full <- function(theta, obs = large_data) {
-  sum(dnorm(obs, theta[1], theta[2], log = TRUE))
-}
-
-# Stochastic version uses random subsets
-loglike_sgd <- with_subsampling(loglike_full, data = large_data, subsample_size = 100)
-```
 
 ### Regularization
 
@@ -275,5 +266,5 @@ if (!is.null(result$solver_info$trace_data)) {
 - `uniform_sampler()`, `normal_sampler()`
 
 **Transformers:**
-- `with_subsampling()`, `with_penalty()`
+- `with_penalty()`
 - `penalty_l1()`, `penalty_l2()`, `penalty_elastic_net()`

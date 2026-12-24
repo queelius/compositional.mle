@@ -1,5 +1,5 @@
 #' @keywords internal
-#' @importFrom algebraic.mle mle_numerical
+#' @importFrom algebraic.mle mle_numerical numerical_fim
 #' @importFrom stats optim rnorm runif
 #' @importFrom utils tail
 #' @importFrom graphics par plot points abline legend

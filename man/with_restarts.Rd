@@ -28,6 +28,8 @@ Essential for problems with multiple local optima.
 The sampler generates candidate starting points, which are automatically
 filtered/projected using the problem's constraint. This means samplers
 can be simple distributions without constraint awareness.
+Starts are ignored if the solver fails or its estimate breaks the constraint.
+If all of them are, an error is thrown.
 }
 \examples{
 # 20 random restarts - constraint applied automatically from problem

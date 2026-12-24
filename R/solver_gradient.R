@@ -6,7 +6,9 @@
 #' @param learning_rate Base learning rate / maximum step size
 #' @param line_search Use backtracking line search for adaptive step sizes
 #' @param max_iter Maximum number of iterations
-#' @param tol Convergence tolerance (on parameter change)
+#' @param tol Tolerance. Iteration stops when the parameters change by less than
+#'   this. For the result to count as converged, a Newton step must be predicted to
+#'   raise the log-likelihood by no more than this. See \code{\link{is_converged}}.
 #' @param backtrack_ratio Step size reduction factor for line search (0 < r < 1)
 #' @param min_step Minimum step size before giving up
 #' @param verbose Logical; if TRUE and the \pkg{cli} package is installed,
@@ -19,6 +21,10 @@
 #' chosen to ensure the log-likelihood increases.
 #'
 #' The solver respects constraints defined in the problem via projection.
+#'
+#' With line search, no step is longer than \code{learning_rate}. An estimate that is
+#' far from the start in the units of the parameters, such as a scale of 1e5, may
+#' not be reached in \code{max_iter} steps. The result is then not converged.
 #'
 #' @examples
 #' # Create a solver with default parameters
@@ -77,7 +83,6 @@ gradient_ascent <- function(
     progress$start()
 
     theta <- theta0
-    converged <- FALSE
 
     for (iter in seq_len(max_iter)) {
       grad <- score(theta)
@@ -97,16 +102,13 @@ gradient_ascent <- function(
           loglike = loglike,
           theta = theta,
           direction = grad,
-          max_step = learning_rate,
+          step_size = learning_rate / grad_norm,
           backtrack_ratio = backtrack_ratio,
           min_step = min_step,
           constraint = constraint
         )
 
-        if (!step_result$success) {
-          if (grad_norm < tol) converged <- TRUE
-          break
-        }
+        if (!step_result$success) break
 
         theta_new <- step_result$theta
       } else {
@@ -116,45 +118,44 @@ gradient_ascent <- function(
         }
       }
 
-      if (sqrt(sum((theta_new - theta)^2)) < tol) {
-        converged <- TRUE
-        theta <- theta_new
-        break
-      }
-
+      step_length <- sqrt(sum((theta_new - theta)^2))
       theta <- theta_new
+      if (step_length < tol) break
     }
 
     ll_final <- loglike(theta)
+    fisher <- .observed_information(problem, theta)
+    converged <- .at_maximum(problem, theta, tol, info = fisher)
     progress$finish(converged, iter, ll_final)
 
-    fisher <- .numerical_fisher(loglike, theta)
     hessian <- if (!is.null(fisher)) -fisher else NULL
 
-    .build_result(theta, ll_final, converged, hessian,
+    .build_result(problem, theta, ll_final, converged, hessian,
                   "gradient_ascent", iter, recorder)
   }
 }
 
 #' Backtracking line search
 #'
+#' Tries \code{theta + step_size * direction}, then ever shorter steps, until
+#' the log-likelihood rises.
+#'
+#' @param step_size First multiple of \code{direction} to try
 #' @keywords internal
 .backtracking_line_search <- function(
   loglike,
   theta,
   direction,
-  max_step,
+  step_size,
   backtrack_ratio,
   min_step,
   constraint
 ) {
-  dir_norm <- sqrt(sum(direction^2))
-  if (dir_norm < .Machine$double.eps) {
+  if (!all(is.finite(direction)) || all(direction == 0)) {
     return(list(success = FALSE, theta = theta))
   }
 
   ll_current <- loglike(theta)
-  step_size <- max_step / dir_norm
 
   while (step_size >= min_step) {
     theta_new <- theta + step_size * direction
@@ -176,4 +177,48 @@ gradient_ascent <- function(
   }
 
   list(success = FALSE, theta = theta)
+}
+
+# The Newton step: information^-1 * score. It is worked out in units of each
+# parameter's own curvature, so badly scaled parameters lose no accuracy. Where
+# the log-likelihood is not concave, the information has negative eigenvalues and
+# the plain step can lead downhill. Their signs are flipped, which gives an uphill
+# step of sensible length. Without a usable information matrix the result is the
+# score, cut to length 1 at most.
+.newton_direction <- function(fim, grad) {
+  if (is.null(fim) || !all(is.finite(fim)) || all(fim == 0)) {
+    return(grad / max(1, sqrt(sum(grad^2))))
+  }
+  fim <- as.matrix(fim)
+  s <- sqrt(abs(diag(fim)))
+  s[s == 0] <- 1
+  e <- eigen(fim / outer(s, s), symmetric = TRUE)
+  size <- abs(e$values)
+  size <- pmax(size, 1e-12 * max(size))
+  as.vector(e$vectors %*% (crossprod(e$vectors, grad / s) / size)) / s
+}
+
+# FALSE for the parameters that are on the edge of the support with the score
+# pointing out of it. They stay there while the others move.
+.free_to_move <- function(theta, grad, constraint) {
+  size <- ifelse(theta == 0, 1, abs(theta))
+  vapply(seq_along(theta), function(i) {
+    if (!is.finite(grad[i]) || grad[i] == 0) return(TRUE)
+    outward <- function(step) replace(theta, i, theta[i] + sign(grad[i]) * step)
+    far <- outward(size[i])
+    if (isTRUE(constraint$support(far))) return(TRUE)
+    back <- constraint$project(far)
+    if (isTRUE(constraint$support(back))) return(back[i] != theta[i])
+    isTRUE(constraint$support(outward(1e-8 * size[i])))
+  }, logical(1))
+}
+
+# TRUE if a full Newton step, projected into the support, is predicted to raise the
+# log-likelihood by less than `tol` or by less than rounding error can show. This
+# only ends the iteration. .at_maximum() decides whether the solver converged.
+.is_stationary <- function(theta, grad, direction, ll, constraint, tol) {
+  target <- theta + direction
+  if (!isTRUE(constraint$support(target))) target <- constraint$project(target)
+  gain <- abs(sum(grad * (target - theta))) / 2
+  is.finite(gain) && gain <= max(tol, 100 * .Machine$double.eps * abs(ll))
 }

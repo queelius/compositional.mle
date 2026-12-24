@@ -18,7 +18,9 @@ newton_raphson(
 
 \item{max_iter}{Maximum number of iterations}
 
-\item{tol}{Convergence tolerance (on parameter change)}
+\item{tol}{Tolerance. Iteration stops when the parameters change by less than
+this. For the result to count as converged, a further step must be predicted to
+raise the log-likelihood by no more than this. See \code{\link{is_converged}}.}
 
 \item{backtrack_ratio}{Step size reduction factor for line search}
 
@@ -39,10 +41,19 @@ convergence near the optimum.
 Newton-Raphson computes the search direction as \eqn{I(\theta)^{-1} s(\theta)}
 where \eqn{I} is the Fisher information and \eqn{s} is the score. This
 accounts for parameter scaling and typically converges faster than gradient
-ascent when near the optimum.
+ascent when near the optimum. With \code{line_search = TRUE} the full step is
+tried first and shortened only if it does not raise the log-likelihood.
 
-Requires the problem to have a Fisher information function (either analytic
-or computed numerically).
+Far from the optimum the log-likelihood may not be concave, and the plain
+Newton step can lead downhill. The negative eigenvalues of \eqn{I} are then
+replaced by their absolute values, so that every step leads uphill. A search that
+starts exactly at a minimum or a saddle point stays there, because the score is
+zero, and is reported as not converged.
+
+A parameter on the edge of the support stays there while the score points out of
+the support, and the other parameters take a Newton step of their own. If the
+estimate ends on the edge and you supplied no \code{fisher} function, the result
+has no standard errors.
 }
 \examples{
 \donttest{
@@ -64,5 +75,5 @@ strategy <- gradient_ascent(max_iter = 50) \%>>\% newton_raphson(max_iter = 20)
 }
 \seealso{
 \code{\link{gradient_ascent}} for first-order optimization,
-  \code{\link{fisher_scoring}} (alias), \code{\link{\%>>\%}} for chaining
+  \code{\link{fisher_scoring}} for expected information, \code{\link{\%>>\%}} for chaining
 }

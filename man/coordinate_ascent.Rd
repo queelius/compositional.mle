@@ -16,11 +16,13 @@ coordinate_ascent(
 \arguments{
 \item{max_cycles}{Maximum number of full cycles through all parameters}
 
-\item{tol}{Convergence tolerance on log-likelihood change}
+\item{tol}{Convergence tolerance on log-likelihood change, and on the step size
+in non-line-search mode}
 
 \item{line_search}{Use line search for each coordinate (slower but more robust)}
 
-\item{learning_rate}{Step size for non-line-search mode (default 0.1)}
+\item{learning_rate}{First step size for non-line-search mode (default 0.1).
+The step for a coordinate is halved whenever it does not help.}
 
 \item{cycle_order}{Order of cycling: "sequential" (1,2,...,p) or "random"}
 
@@ -37,8 +39,10 @@ when the likelihood decomposes nicely along coordinate directions.
 }
 \details{
 Each cycle consists of optimizing each coordinate in turn using a simple
-golden section search. The algorithm converges when the log-likelihood
-improvement in a full cycle is less than \code{tol}.
+golden section search. The search ends when a full cycle improves the
+log-likelihood by less than \code{tol}. With strongly correlated parameters that
+can happen short of the maximum. The result counts as converged only if the
+estimate also passes the checks in \code{\link{is_converged}}.
 
 Coordinate ascent can be effective when:
 \itemize{

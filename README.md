@@ -51,8 +51,12 @@ problem <- mle_problem(
 # Single gradient ascent gets trapped at local optimum
 result_local <- gradient_ascent()(problem, theta0 = 0)
 
-# Simulated annealing + gradient ascent finds global optimum
-strategy <- sim_anneal(temp_init = 5, max_iter = 200) %>>% gradient_ascent()
+# Restarting it from random points finds the global optimum
+strategy <- with_restarts(
+  gradient_ascent(),
+  n = 20,
+  sampler = uniform_sampler(-5, 15)
+)
 result_global <- strategy(problem, theta0 = 0)
 
 cat("Local search found:", round(result_local$theta.hat, 2),
@@ -60,13 +64,13 @@ cat("Local search found:", round(result_local$theta.hat, 2),
 #> Local search found: 2 (log-lik: -1.43 )
 cat("Global strategy found:", round(result_global$theta.hat, 2),
     "(log-lik:", round(result_global$loglike, 2), ")\n")
-#> Global strategy found: 2 (log-lik: -1.43 )
+#> Global strategy found: 8 (log-lik: -0.58 )
 ```
 
 ## Installation
 
 ``` r
-# From CRAN (when available)
+# From CRAN
 install.packages("compositional.mle")
 
 # Development version
@@ -125,8 +129,7 @@ strategy <- grid_search(lower = c(-10, 0.5), upper = c(10, 5), n = 5) %>>%
 
 result <- strategy(problem, theta0 = c(0, 1))
 result$theta.hat
-#>     Var1     Var2 
-#> 5.065030 2.072274
+#> [1] 5.065030 2.072274
 ```
 
 ### Parallel Racing (`%|%`)
@@ -205,9 +208,6 @@ head(path_df)
 ## Function Transformers
 
 ``` r
-# Stochastic gradient (mini-batching for large data)
-loglike_sgd <- with_subsampling(loglike, data = x, subsample_size = 32)
-
 # Regularization
 loglike_l2 <- with_penalty(loglike, penalty_l2(), lambda = 0.1)
 loglike_l1 <- with_penalty(loglike, penalty_l1(), lambda = 0.1)

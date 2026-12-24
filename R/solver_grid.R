@@ -17,6 +17,10 @@
 #' The theta0 argument is ignored; the grid is determined by lower/upper/n.
 #' Points outside the problem's constraint support are skipped.
 #'
+#' The best point visited is a place to start from, not a maximum, so the result
+#' is always reported as not converged. \code{\link{unless_converged}} and early
+#' stopping in \code{\link{chain}} therefore go on to the next solver.
+#'
 #' @examples
 #' \donttest{
 #' set.seed(42)
@@ -60,7 +64,7 @@ grid_search <- function(lower, upper, n = 10L) {
     grid_list <- lapply(seq_along(lower), function(i) {
       seq(lower[i], upper[i], length.out = n[i])
     })
-    grid <- as.matrix(expand.grid(grid_list))
+    grid <- unname(as.matrix(expand.grid(grid_list)))
 
     # Evaluate at each grid point
     best_theta <- NULL
@@ -91,7 +95,7 @@ grid_search <- function(lower, upper, n = 10L) {
     }
 
     .build_result(
-      theta = best_theta, ll = best_ll, converged = TRUE, hessian = NULL,
+      problem, theta = best_theta, ll = best_ll, converged = FALSE, hessian = NULL,
       solver_name = "grid_search", iterations = n_evaluated, recorder = NULL,
       diagnostics = list(grid_points = nrow(grid), grid_evaluated = n_evaluated)
     )
@@ -112,6 +116,10 @@ grid_search <- function(lower, upper, n = 10L) {
 #' Unlike grid search, random search scales better to high dimensions.
 #' The sampler should generate points in a reasonable region; points
 #' outside the problem's constraint support are skipped.
+#'
+#' The best point visited is a place to start from, not a maximum, so the result
+#' is always reported as not converged. \code{\link{unless_converged}} and early
+#' stopping in \code{\link{chain}} therefore go on to the next solver.
 #'
 #' @examples
 #' # Create a random search solver with uniform sampling
@@ -173,7 +181,7 @@ random_search <- function(sampler, n = 100L) {
     }
 
     .build_result(
-      theta = best_theta, ll = best_ll, converged = TRUE, hessian = NULL,
+      problem, theta = best_theta, ll = best_ll, converged = FALSE, hessian = NULL,
       solver_name = "random_search", iterations = n_evaluated, recorder = NULL,
       diagnostics = list(n_samples = n, n_evaluated = n_evaluated)
     )

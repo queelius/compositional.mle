@@ -26,12 +26,16 @@ mle_problem <- function(loglike, ...) {
 
 #' @rdname mle_problem
 #' @param score Score function (gradient of log-likelihood). If NULL,
-#'   computed numerically via numDeriv::grad when needed.
-#' @param fisher Fisher information matrix function. If NULL, computed
-#'   numerically via numDeriv::hessian when needed.
+#'   computed numerically via numDeriv::grad when needed, with steps that suit the
+#'   log-likelihood.
+#' @param fisher Fisher information matrix function, observed or expected. If
+#'   NULL, the observed information is computed numerically when needed, with
+#'   steps scaled to the curvature.
 #' @param constraint Domain constraints as mle_constraint object
-#' @param theta_names Character vector of parameter names for nice output
-#' @param n_obs Number of observations (for AIC/BIC computation)
+#' @param theta_names Character vector of parameter names. Every solver puts them
+#'   on the estimate, so \code{coef()} and \code{confint()} show them.
+#' @param n_obs Number of observations. Every solver stores it in the result, where
+#'   \code{nobs()} and \code{BIC()} find it.
 #' @param cache_derivatives Logical; if TRUE and score/fisher are computed
 #'   numerically, cache the most recent result to avoid redundant computation.
 #'   This is particularly useful during line search where the same point may
@@ -224,10 +228,55 @@ get_score <- function(problem) {
   } else {
     make_cached_derivative(
       problem,
-      function(theta) numDeriv::grad(problem$loglike, theta),
+      function(theta) {
+        .numerical_score(.bounded_loglike(problem), theta)
+      },
       "score"
     )
   }
+}
+
+# Gradient of `ll`, a log-likelihood that is NA outside the support, by numDeriv.
+# Its step for a parameter is 1e-4 times the parameter, or 1e-4 for one near zero.
+# That is too long for a very small parameter, or for one that is very large next to
+# its standard error. The step is then reduced until the log-likelihood bends by at
+# most 0.005 across it, about a tenth of a standard error. Near an edge of the
+# support the difference is one-sided.
+.numerical_score <- function(ll, theta) {
+  ll0 <- ll(theta)
+  if (is.na(ll0)) return(rep(NA_real_, length(theta)))
+  max_bend <- max(0.005, 1e3 * .Machine$double.eps * abs(ll0))
+  bends_little <- function(a, b, c) {
+    bend <- abs(a + c - 2 * b) / 2
+    !is.na(bend) && bend <= max_bend
+  }
+
+  first_step <- unname(1e-4 * abs(theta) + 1e-4 * (abs(theta) < 1.78e-5))
+  vapply(seq_along(theta), function(i) {
+    along <- function(z) ll(replace(theta, i, theta[i] + z))
+    h <- first_step[i]
+    for (attempt in 1:50) {
+      up <- along(h)
+      down <- along(-h)
+      if (bends_little(up, ll0, down)) {
+        # numDeriv's own step
+        if (attempt == 1) {
+          return(numDeriv::grad(function(z) ll(replace(theta, i, z)), theta[[i]]))
+        }
+        return(numDeriv::grad(function(z) along(z * h), 0,
+                              method.args = list(eps = 1)) / h)
+      }
+      for (side in c(1, -1)[is.na(c(down, up)) & !is.na(c(up, down))]) {
+        if (bends_little(ll0, along(side * h), along(side * 2 * h))) {
+          h <- side * h / 64
+          return((4 * along(h) - along(2 * h) - 3 * ll0) / (2 * h))
+        }
+      }
+      h <- h / 4
+      if (h < 1e-12 * abs(theta[i])) break
+    }
+    NA_real_
+  }, numeric(1))
 }
 
 #' Get Fisher information function from problem
@@ -253,7 +302,13 @@ get_fisher <- function(problem) {
   } else {
     make_cached_derivative(
       problem,
-      function(theta) -numDeriv::hessian(problem$loglike, theta),
+      function(theta) {
+        fisher <- .observed_information(problem, theta)
+        if (!is.null(fisher)) return(fisher)
+        # On the edge of the support, or where the log-likelihood is flat
+        tryCatch(-suppressWarnings(numDeriv::hessian(problem$loglike, theta)),
+                 error = function(e) matrix(NA_real_, length(theta), length(theta)))
+      },
       "fisher"
     )
   }

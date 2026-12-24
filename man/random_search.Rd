@@ -23,6 +23,10 @@ grid search is infeasible.
 Unlike grid search, random search scales better to high dimensions.
 The sampler should generate points in a reasonable region; points
 outside the problem's constraint support are skipped.
+
+The best point visited is a place to start from, not a maximum, so the result
+is always reported as not converged. \code{\link{unless_converged}} and early
+stopping in \code{\link{chain}} therefore go on to the next solver.
 }
 \examples{
 # Create a random search solver with uniform sampling

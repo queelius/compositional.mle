@@ -38,16 +38,20 @@ mle_problem(loglike, ...)
 \item{...}{Additional arguments (unused).}
 
 \item{score}{Score function (gradient of log-likelihood). If NULL,
-computed numerically via numDeriv::grad when needed.}
+computed numerically via numDeriv::grad when needed, with steps that suit the
+log-likelihood.}
 
-\item{fisher}{Fisher information matrix function. If NULL, computed
-numerically via numDeriv::hessian when needed.}
+\item{fisher}{Fisher information matrix function, observed or expected. If
+NULL, the observed information is computed numerically when needed, with
+steps scaled to the curvature.}
 
 \item{constraint}{Domain constraints as mle_constraint object}
 
-\item{theta_names}{Character vector of parameter names for nice output}
+\item{theta_names}{Character vector of parameter names. Every solver puts them
+on the estimate, so \code{coef()} and \code{confint()} show them.}
 
-\item{n_obs}{Number of observations (for AIC/BIC computation)}
+\item{n_obs}{Number of observations. Every solver stores it in the result, where
+\code{nobs()} and \code{BIC()} find it.}
 
 \item{cache_derivatives}{Logical; if TRUE and score/fisher are computed
 numerically, cache the most recent result to avoid redundant computation.

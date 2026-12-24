@@ -79,8 +79,9 @@ plot.solver_result <- function(x, which = c("loglike", "gradient"), main = NULL,
 
   if ("gradient" %in% which && !is.null(trace$gradients)) {
     iterations <- seq_along(trace$gradients)
-    positive_grads <- trace$gradients[trace$gradients > 0]
-    use_log <- max(trace$gradients) / min(positive_grads) > 100
+    positive_grads <- trace$gradients[which(trace$gradients > 0)]
+    use_log <- length(positive_grads) > 0 &&
+      max(positive_grads) / min(positive_grads) > 100
 
     log_arg <- if (use_log) "y" else ""
     ylab <- if (use_log) "Gradient Norm (log scale)" else "Gradient Norm"
@@ -123,7 +124,8 @@ plot.solver_result <- function(x, which = c("loglike", "gradient"), main = NULL,
 #'   \itemize{
 #'     \item \code{iteration}: Iteration number
 #'     \item \code{loglike}: Log-likelihood value (if traced)
-#'     \item \code{grad_norm}: Gradient norm (if traced)
+#'     \item \code{grad_norm}: Gradient norm (if traced), \code{NA} for stages
+#'       of a chain whose solver uses no gradients
 #'     \item \code{time}: Elapsed time in seconds (if traced)
 #'     \item \code{theta_1}, \code{theta_2}, ...: Parameter values (if path traced)
 #'   }

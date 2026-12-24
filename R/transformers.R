@@ -1,7 +1,17 @@
-#' Create stochastic log-likelihood with subsampling
+#' Create stochastic log-likelihood with subsampling (experimental)
 #'
 #' Transforms a log-likelihood function to use only a random subsample of
-#' observations. Useful for stochastic gradient ascent on large datasets.
+#' observations. Every call draws a new subsample.
+#'
+#' @section Experimental:
+#' This function is experimental, and it is known not to work with the solvers in
+#' this package. Do not pass the result to \code{\link{mle_problem}}. A line search
+#' compares log-likelihoods at different parameters, and numerical derivatives are
+#' computed from such differences. With a new subsample at every call, those
+#' differences mostly measure the change of subsample, and the estimates are noise.
+#'
+#' The value is the log-likelihood of the subsample. Multiply it by the number of
+#' observations over \code{subsample_size} to estimate the full log-likelihood.
 #'
 #' @param loglike Base log-likelihood function. Should accept theta and data.
 #' @param data Observations (vector, matrix, or data.frame)
