@@ -106,11 +106,14 @@ newton_raphson <- function(
       progress$update(iter, ll_current, grad_norm)
 
       if (line_search) {
+        # Try the full Newton step first. If it leaves the support, start at
+        # length 1: its projection can land where the derivatives fail.
+        full_step <- constraint$support(theta + direction)
         step_result <- .backtracking_line_search(
           loglike = loglike,
           theta = theta,
           direction = direction,
-          max_step = 1.0,
+          max_step = if (full_step) sqrt(sum(direction^2)) else 1.0,
           backtrack_ratio = backtrack_ratio,
           min_step = min_step,
           constraint = constraint

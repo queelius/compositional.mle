@@ -86,3 +86,33 @@ test_that("fisher_scoring works on normal MLE", {
   expect_true(abs(result$theta.hat[1] - 5) < 0.5)
   expect_true(abs(result$theta.hat[2] - 2) < 0.5)
 })
+
+test_that("newton_raphson takes the full Newton step", {
+  # One Newton step solves a quadratic exactly, however far the start is
+  problem <- mle_problem(
+    loglike = function(theta) -sum((theta - c(300, 400))^2) / 2,
+    score = function(theta) c(300, 400) - theta,
+    fisher = function(theta) diag(2)
+  )
+
+  result <- newton_raphson()(problem, c(0, 0))
+
+  expect_equal(unname(result$theta.hat), c(300, 400))
+  expect_true(result$converged)
+})
+
+test_that("newton_raphson recovers when the full step leaves the support", {
+  # The full step from 30 is negative. The exponential MLE is 1 / mean(x)
+  x <- c(0.5, 1.2, 0.3, 2.0, 0.9)
+  problem <- mle_problem(
+    loglike = function(rate) sum(dexp(x, rate, log = TRUE)),
+    constraint = mle_constraint(
+      support = function(rate) rate > 0,
+      project = function(rate) max(rate, 1e-8)
+    )
+  )
+
+  result <- newton_raphson()(problem, 30)
+
+  expect_equal(unname(result$theta.hat), 1 / mean(x), tolerance = 1e-6)
+})
