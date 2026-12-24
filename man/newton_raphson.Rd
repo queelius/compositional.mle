@@ -19,8 +19,8 @@ newton_raphson(
 \item{max_iter}{Maximum number of iterations}
 
 \item{tol}{Tolerance. Iteration stops when the parameters change by less than
-this, and the result counts as converged when a further step is predicted to
-raise the log-likelihood by less than this.}
+this. For the result to count as converged, a further step must be predicted to
+raise the log-likelihood by no more than this. See \code{\link{is_converged}}.}
 
 \item{backtrack_ratio}{Step size reduction factor for line search}
 
@@ -46,10 +46,14 @@ tried first and shortened only if it does not raise the log-likelihood.
 
 Far from the optimum the log-likelihood may not be concave, and the plain
 Newton step can lead downhill. The negative eigenvalues of \eqn{I} are then
-replaced by their absolute values, so that every step leads uphill.
+replaced by their absolute values, so that every step leads uphill. A search that
+starts exactly at a minimum or a saddle point stays there, because the score is
+zero, and is reported as not converged.
 
-Requires the problem to have a Fisher information function (either analytic
-or computed numerically).
+A parameter on the edge of the support stays there while the score points out of
+the support, and the other parameters take a Newton step of their own. If the
+estimate ends on the edge and you supplied no \code{fisher} function, the result
+has no standard errors.
 }
 \examples{
 \donttest{

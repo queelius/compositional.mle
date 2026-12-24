@@ -7,8 +7,8 @@
 #' @param line_search Use backtracking line search for stability
 #' @param max_iter Maximum number of iterations
 #' @param tol Tolerance. Iteration stops when the parameters change by less than
-#'   this, and the result counts as converged when a further step is predicted to
-#'   raise the log-likelihood by less than this.
+#'   this. For the result to count as converged, a further step must be predicted to
+#'   raise the log-likelihood by no more than this. See \code{\link{is_converged}}.
 #' @param backtrack_ratio Step size reduction factor for line search
 #' @param min_step Minimum step size before giving up
 #' @param verbose Logical; if TRUE and the \pkg{cli} package is installed,
@@ -24,10 +24,14 @@
 #'
 #' Far from the optimum the log-likelihood may not be concave, and the plain
 #' Newton step can lead downhill. The negative eigenvalues of \eqn{I} are then
-#' replaced by their absolute values, so that every step leads uphill.
+#' replaced by their absolute values, so that every step leads uphill. A search that
+#' starts exactly at a minimum or a saddle point stays there, because the score is
+#' zero, and is reported as not converged.
 #'
-#' Requires the problem to have a Fisher information function (either analytic
-#' or computed numerically).
+#' A parameter on the edge of the support stays there while the score points out of
+#' the support, and the other parameters take a Newton step of their own. If the
+#' estimate ends on the edge and you supplied no \code{fisher} function, the result
+#' has no standard errors.
 #'
 #' @examples
 #' \donttest{
@@ -88,17 +92,34 @@ newton_raphson <- function(
     )
     progress$start()
 
+    # The Newton step of the parameters in `free`, with the others held
+    step_of <- function(theta, free, grad) {
+      direction <- numeric(length(theta))
+      if (!any(free)) return(direction)
+      information <- if (is.null(problem$.fisher)) {
+        ll <- .bounded_loglike(problem)
+        numerical_fim(function(z) ll(replace(theta, free, z)), theta[free])
+      } else {
+        as.matrix(fisher(theta))[free, free, drop = FALSE]
+      }
+      replace(direction, free, .newton_direction(information, grad[free]))
+    }
+
     theta <- theta0
 
     for (iter in seq_len(max_iter)) {
       grad <- score(theta)
-      fim <- fisher(theta)
       grad_norm <- sqrt(sum(grad^2))
       ll_current <- loglike(theta)
 
-      direction <- .newton_direction(fim, grad)
-      converged <- .is_stationary(theta, grad, direction, ll_current,
-                                  constraint, tol)
+      free <- .free_to_move(theta, grad, constraint)
+      direction <- if (all(free)) {
+        .newton_direction(fisher(theta), grad)
+      } else {
+        step_of(theta, free, grad)
+      }
+      settled <- .is_stationary(theta, grad, direction, ll_current,
+                                constraint, tol)
 
       if (!is.null(recorder)) {
         record_iteration(recorder, theta,
@@ -131,14 +152,16 @@ newton_raphson <- function(
 
       step_length <- sqrt(sum((theta_new - theta)^2))
       theta <- theta_new
-      if (converged && step_length < tol) break
+      if (settled && step_length < tol) break
     }
 
     ll_final <- loglike(theta)
-    fim_final <- fisher(theta)
+    observed <- .observed_information(problem, theta)
+    converged <- .at_maximum(problem, theta, tol, info = observed)
     progress$finish(converged, iter, ll_final)
 
-    hessian <- if (all(is.finite(fim_final))) -fim_final else NULL
+    fim_final <- if (is.null(problem$.fisher)) observed else fisher(theta)
+    hessian <- if (!is.null(fim_final) && all(is.finite(fim_final))) -fim_final
     .build_result(problem, theta, ll_final, converged, hessian,
                   "newton_raphson", iter, recorder)
   }
@@ -148,7 +171,8 @@ newton_raphson <- function(
 #'
 #' Newton-Raphson run with the information matrix that you supply as
 #' \code{fisher} in \code{\link{mle_problem}}. This is Fisher scoring if that
-#' function returns the expected information.
+#' function returns the expected information. Without a \code{fisher} function it is
+#' Newton's method.
 #'
 #' @param ... Arguments passed to \code{\link{newton_raphson}}
 #' @return A solver function with signature (problem, theta0, trace) ->
@@ -156,8 +180,11 @@ newton_raphson <- function(
 #'
 #' @details
 #' The package cannot work out expected information for you. If the problem has no
-#' \code{fisher} function, the observed information is computed numerically and
-#' this solver is the same as \code{\link{newton_raphson}}.
+#' \code{fisher} function, the observed information is computed numerically, and
+#' this solver does exactly what \code{\link{newton_raphson}} does, under the name
+#' \code{fisher_scoring}. The same holds for a problem made from a
+#' \code{likelihood_model}, whose \code{fisher} function is the observed
+#' information.
 #'
 #' The expected and observed information agree for exponential families in their
 #' natural parameters. For other models they differ. Scoring can then be steadier

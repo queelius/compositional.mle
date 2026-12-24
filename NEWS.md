@@ -1,27 +1,58 @@
-# compositional.mle (development version)
+# compositional.mle 2.1.0
 
-* `bfgs()`, `lbfgsb()` and `nelder_mead()` no longer fail when the solution is
-  at or near a constraint boundary. If no finite Hessian can be computed there,
-  the fit is returned without one. This also fixes `with_restarts()` around a
-  chained solver (#1, @M-Colley).
-* Standard errors no longer depend on the units of the data. Every solver, and
-  `get_fisher()`, now takes finite-difference steps sized by the curvature of the
-  log-likelihood. Earlier versions could be badly wrong when a parameter was
-  large relative to its standard error, or very small. For a logistic location
-  near 1000 they reported 0.145 instead of 0.100. Refit any model like that if
-  you relied on its standard errors.
-* `lbfgsb()` no longer stops with an error when its search touches a bound.
+This version corrects wrong estimates, wrong standard errors and wrong convergence
+flags. It needs `algebraic.mle` 2.1.0 or later. With earlier versions the standard
+errors of parameters of very different sizes are wrong.
+
+* `is_converged()` now means the same for every local solver: the estimate passed
+  numerical checks for a local maximum. `?is_converged` lists them, with their
+  limits. They do not depend on the units of the parameters. Until now
+  `gradient_ascent()`, `newton_raphson()` and `fisher_scoring()` said `FALSE` for
+  most fits that were exact, and could say `TRUE` after a very small step far from
+  the maximum. The others said `TRUE` whenever the search ended by itself, even
+  short of the maximum, at a saddle point or at a minimum. Refit where the flag
+  changes to `FALSE`. `TRUE` still does not mean that the maximum is the highest one.
+* A maximum on an edge of the support that depends on several parameters at once,
+  such as a limit on their sum, is always reported as not converged, because the
+  checks cannot be made there.
+* `bfgs()`, `lbfgsb()` and `nelder_mead()` could stop far from the maximum when a
+  parameter was very large or very small. From a start at 1.5 times the scale,
+  `bfgs()` and `lbfgsb()` left the scale of a Weibull fit where it was in units of
+  1e6, and reported convergence. The search now takes its first units from the
+  starting values if they are far from 1, and goes on if it ends short of a maximum.
+  Fits that had reached the maximum change by no more than the tolerance of the
+  search. Rerun fits made with these solvers: where the log-likelihood rises, the
+  earlier estimate was wrong. Parameters above about 100 or below about 0.01 are
+  most at risk.
 * `newton_raphson()` and `fisher_scoring()` now try the full Newton step first.
   Every step used to be cut to length 1 or less, so the solver could stop far
   from the maximum: starting 1000 away, it was still 950 away after 50 iterations.
   Where the log-likelihood is not concave, the step now always leads uphill. If
   you used either with its default settings, check `is_converged()` and refit
   where it was `FALSE`.
-* `gradient_ascent()`, `newton_raphson()` and `fisher_scoring()` now report
-  convergence correctly. They said `FALSE` for most fits that were exact, and
-  could say `TRUE` after a very small step far from the maximum. The new rule
-  does not depend on the units of the data. Estimates from `gradient_ascent()` do
-  not change.
+* `newton_raphson()` and `fisher_scoring()` could stop short when one parameter was
+  on the edge of the support. The others now take a Newton step of their own. The
+  result has no standard errors if the estimate is on the edge and you supplied no
+  `fisher` function, as for the other solvers. The numbers reported there before
+  were not valid.
+* Standard errors no longer depend on the units of the data. Every solver, and
+  `get_fisher()`, now takes finite-difference steps sized by the curvature of the
+  log-likelihood. Earlier versions could be badly wrong when a parameter was
+  large relative to its standard error, or very small. For a logistic location
+  near 1000 they reported 0.145 instead of 0.100. Refit any model like that if
+  you relied on its standard errors.
+* The numerical score, also from `get_score()`, stopped with an error for positive
+  parameters below about 2e-5, such as a failure rate per hour. It was wrong for
+  parameters that are very large next to their standard errors: for a logistic
+  location near 1e6 it could be -9.7 instead of -32.3. Its steps now suit the
+  log-likelihood.
+* `bfgs()`, `lbfgsb()` and `nelder_mead()` no longer fail when the solution is
+  at or near a constraint boundary. If no finite Hessian can be computed there,
+  the fit is returned without one. This also fixes `with_restarts()` around a
+  chained solver (#1, @M-Colley).
+* `lbfgsb()` no longer stops with an error when its search touches a bound.
+* Solvers no longer fail when the maximum is on the edge of the support and the
+  score is numerical.
 * `grid_search()` and `random_search()` no longer report convergence. With
   `chain(early_stop = )` or `unless_converged()`, the best grid point used to be
   returned as the final estimate. Refit if you used either that way.
@@ -32,16 +63,16 @@
   the problem's constraint. `lbfgsb()` follows only its own bounds. It now warns
   and reports no convergence if its estimate breaks the constraint. Refit if you
   raced `lbfgsb()` without bounds that match the constraint.
-* Solvers no longer fail when the maximum is on the edge of the support and the
-  score is numerical.
 * `theta_names` and `n_obs` from `mle_problem()` now reach the result, so
   `coef()` and `confint()` show the names and `BIC()` works. Code that compares
   estimates with unnamed numbers may need `unname()`.
 * `optimization_path()` and `plot()` no longer invent gradient norms for a chain
   that mixes solvers with and without gradients. The missing ones are `NA`.
-* Documentation: `with_subsampling()` was advertised for mini-batch fitting, which
-  does not work with these solvers. Do not rely on estimates obtained that way.
-  `fisher_scoring()` uses expected information only if you supply it. The README
+* `with_subsampling()` is now marked as experimental. It was advertised for
+  mini-batch fitting, which does not work with the solvers in this package. Do not
+  rely on estimates obtained that way.
+* Documentation: `fisher_scoring()` is Newton's method unless you supply a
+  function for the expected information, and its help page now says so. The README
   example of a global search now finds the global maximum. The ecosystem vignette
   called `mle_weighted()`, which no longer exists, and its likelihood ratio
   example gave p = 6e-42 where the answer is 0.57. Its code now runs.

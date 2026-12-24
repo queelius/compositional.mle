@@ -17,8 +17,10 @@
 #'
 #' @details
 #' Each cycle consists of optimizing each coordinate in turn using a simple
-#' golden section search. The algorithm converges when the log-likelihood
-#' improvement in a full cycle is less than \code{tol}.
+#' golden section search. The search ends when a full cycle improves the
+#' log-likelihood by less than \code{tol}. With strongly correlated parameters that
+#' can happen short of the maximum. The result counts as converged only if the
+#' estimate also passes the checks in \code{\link{is_converged}}.
 #'
 #' Coordinate ascent can be effective when:
 #' \itemize{
@@ -84,7 +86,7 @@ coordinate_ascent <- function(
       stop("coordinate_ascent: Initial log-likelihood is not finite")
     }
 
-    converged <- FALSE
+    settled <- FALSE
     total_iter <- 0L
     steps <- rep(learning_rate, n_params)
 
@@ -141,14 +143,15 @@ coordinate_ascent <- function(
       }
 
       if (abs(ll_current - ll_start) < tol && (line_search || all(steps < tol))) {
-        converged <- TRUE
+        settled <- TRUE
         break
       }
     }
 
+    fisher <- .observed_information(problem, theta)
+    converged <- settled && .at_maximum(problem, theta, 0.005, info = fisher)
     progress$finish(converged, cycle, ll_current)
 
-    fisher <- .numerical_fisher(loglike, theta, constraint$support)
     hessian <- if (!is.null(fisher)) -fisher else NULL
 
     .build_result(problem, theta, ll_current, converged, hessian,

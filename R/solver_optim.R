@@ -1,18 +1,111 @@
-# Hessian of the log-likelihood at an optim() solution, or NULL if unavailable
-.optim_hessian <- function(par, loglike, constraint = NULL,
-                           lower = -Inf, upper = Inf) {
-  fisher <- .numerical_fisher(loglike, par, support = function(theta) {
-    all(theta >= lower & theta <= upper) &&
-      (is.null(constraint) || constraint$support(theta))
-  })
-  if (!is.null(fisher)) -fisher else NULL
+# Maximize with optim(). If it stops by itself short of a maximum, its steps did not
+# suit the size of some parameter: a Weibull scale of 1e6 next to a shape of 2, say.
+# Go on from there in units of about one standard error of each parameter.
+#
+# `fn` is minus the log-likelihood and `gr(theta, unit)` its gradient, or NULL.
+.maximize_by_optim <- function(problem, theta0, name, method, fn, gr, max_iter,
+                               control, lower = -Inf, upper = Inf) {
+  counts <- c(`function` = 0L, gradient = 0L)
+  # optim() limits the iterations of BFGS and L-BFGS-B, each with one gradient,
+  # but the function evaluations of Nelder-Mead
+  used <- function() counts[[if (is.null(gr)) "function" else "gradient"]]
+
+  # Search over z, where theta = origin + unit * z
+  run <- function(theta, origin, unit, value0) {
+    to_theta <- function(z) pmin(pmax(origin + unit * z, lower), upper)
+    has_box <- method == "L-BFGS-B"
+    best <- list(theta = theta, value = Inf)
+    result <- optim(
+      par = (theta - origin) / unit,
+      fn = function(z) {
+        here <- to_theta(z)
+        value <- fn(here)
+        if (is.finite(value) && value < best$value) {
+          best <<- list(theta = here, value = value)
+        }
+        value - value0
+      },
+      gr = if (!is.null(gr)) function(z) gr(to_theta(z), unit) * unit,
+      method = method,
+      lower = if (has_box) (lower - origin) / unit else -Inf,
+      upper = if (has_box) (upper - origin) / unit else Inf,
+      control = c(control, maxit = max_iter - used())
+    )
+    result$par <- to_theta(result$par)
+    result$value <- result$value + value0
+    # BFGS may move a rounding error past the last point it evaluated, which can
+    # be just outside the support
+    if (method == "BFGS" && !problem$constraint$support(result$par)) {
+      result$par <- best$theta
+      result$value <- best$value
+    }
+    counts <<- counts + ifelse(is.na(result$counts), 0L, result$counts)
+    result
+  }
+
+  result <- run(theta0, 0, .start_unit(theta0), 0)
+  repeat {
+    info <- .observed_information(problem, result$par, lower, upper)
+    passed <- .at_maximum(problem, result$par, 0.005, lower, upper, info)
+    cut_off <- result$convergence == 1 || used() >= max_iter
+    if (passed || cut_off) break
+    # Subtracting a value near the current one keeps the relative tolerance of
+    # optim() meaningful where the log-likelihood is large
+    candidate <- tryCatch(
+      run(result$par, result$par,
+          .curvature_unit(problem, result$par, lower, upper), result$value - 1),
+      error = function(e) NULL
+    )
+    if (is.null(candidate) || !isTRUE(candidate$value < result$value - 1e-6)) break
+    result <- candidate
+  }
+  result$counts <- counts
+
+  # Only lbfgsb() can end outside: it follows its own box, not the constraint
+  if (!isTRUE(problem$constraint$support(result$par))) {
+    warning(name, ": the estimate is outside the constraint of the ",
+            "problem. Set lower and upper to match it.", call. = FALSE)
+  }
+  .build_result(
+    problem,
+    theta = result$par,
+    ll = -result$value,
+    converged = passed && result$convergence != 1,
+    hessian = if (!is.null(info)) -info,
+    solver_name = name,
+    iterations = counts[["function"]],
+    recorder = NULL,
+    diagnostics = list(optim_result = result)
+  )
 }
 
-# Central-difference gradient whose steps stay inside a box. They shrink with
-# the parameter, so a rate of 1e-4 is differenced as accurately as a rate of 1.
+# Units for the first search. optim() takes its first steps as if every parameter
+# were about 1. Starting values say how large the parameters are, so use them where
+# one is far from 1. Zero says nothing: take the largest of the others.
+.start_unit <- function(theta0) {
+  size <- unname(abs(theta0))
+  if (all(size == 0 | (size > 0.01 & size < 100))) return(rep(1, length(size)))
+  ifelse(size == 0, max(size), size)
+}
+
+# About one standard error of each parameter with the others fixed. The size of the
+# parameter where there is no measurable curvature.
+.curvature_unit <- function(problem, theta, lower, upper) {
+  ll <- .bounded_loglike(problem, lower, upper)
+  vapply(seq_along(theta), function(i) {
+    info <- numerical_fim(function(z) ll(replace(theta, i, z)), theta[i])
+    if (!is.null(info) && info[1] != 0) return(1 / sqrt(abs(info[1])))
+    if (theta[i] == 0) 1 else abs(theta[[i]])
+  }, numeric(1))
+}
+
+# Central-difference gradient whose steps stay inside a box. They shrink with the
+# parameter, so a rate of 1e-4 is differenced as accurately as a rate of 1, and
+# stay small next to `unit`, the scale of the search.
 .box_gradient <- function(fn, lower, upper) {
-  function(theta) {
-    h <- .Machine$double.eps^(1 / 3) * pmax(abs(theta), 1e-2)
+  function(theta, unit) {
+    h <- .Machine$double.eps^(1 / 3) * pmax(abs(theta), 1e-2 * unit)
+    h <- pmin(h, 1e-2 * unit)
     below <- pmax(theta - h, lower)
     above <- pmin(theta + h, upper)
     vapply(seq_along(theta), function(i) {
@@ -21,34 +114,6 @@
       (fn(hi) - fn(lo)) / (above[i] - below[i])
     }, numeric(1))
   }
-}
-
-# Convert optim() result (which minimizes) to mle_numerical (which maximizes)
-.optim_to_mle <- function(problem, optim_result, solver_name, hessian = NULL,
-                          recorder = NULL) {
-  if (is.null(hessian) && !is.null(optim_result$hessian)) {
-    h <- -optim_result$hessian
-    if (is.matrix(h) && all(is.finite(h))) {
-      hessian <- h
-    }
-  }
-  # Only lbfgsb() can end outside: it follows its own box, not the constraint
-  inside <- isTRUE(problem$constraint$support(optim_result$par))
-  if (!inside) {
-    warning(solver_name, ": the estimate is outside the constraint of the ",
-            "problem. Set lower and upper to match it.", call. = FALSE)
-  }
-  .build_result(
-    problem,
-    theta = optim_result$par,
-    ll = -optim_result$value,
-    converged = optim_result$convergence == 0 && inside,
-    hessian = hessian,
-    solver_name = solver_name,
-    iterations = optim_result$counts["function"],
-    recorder = recorder,
-    diagnostics = list(optim_result = optim_result)
-  )
 }
 
 #' BFGS Solver
@@ -69,6 +134,17 @@
 #'
 #' The solver automatically uses the score function from the problem if
 #' available, otherwise computes gradients numerically.
+#'
+#' If \code{optim} stops by itself short of a maximum, the search goes on from there
+#' in units of about one standard error of each parameter. \code{max_iter} limits
+#' the whole search. If a starting value other than 0 is below 0.01 or above 100 in
+#' size, the first search measures each parameter in units of its starting value.
+#' The result counts as converged only if the estimate passes the checks in
+#' \code{\link{is_converged}}.
+#'
+#' The search treats the support as a wall. It can stop at the wall while the other
+#' parameters are still short of their maximum, and then reports no convergence. If
+#' an estimate may lie on a bound, use \code{\link{lbfgsb}}.
 #'
 #' @examples
 #' \donttest{
@@ -103,40 +179,16 @@ bfgs <- function(max_iter = 100L, tol = 1e-8, report = 0L) {
       theta0 <- constraint$project(theta0)
     }
 
-    best <- list(par = theta0, value = Inf)
-    fn <- function(theta) {
-      if (!constraint$support(theta)) return(Inf)
-      value <- -loglike(theta)
-      if (is.finite(value) && value < best$value) {
-        best <<- list(par = theta, value = value)
-      }
-      value
-    }
-
-    gr <- function(theta) {
-      if (!constraint$support(theta)) return(rep(NA, length(theta)))
-      -score_fn(theta)
-    }
-
-    result <- optim(
-      par = theta0,
-      fn = fn,
-      gr = gr,
-      method = "BFGS",
-      control = list(
-        maxit = max_iter,
-        reltol = tol,
-        trace = report,
-        REPORT = if (report > 0) report else 1
-      ),
-      hessian = FALSE
+    .maximize_by_optim(
+      problem, theta0, "bfgs", "BFGS",
+      fn = function(theta) if (constraint$support(theta)) -loglike(theta) else Inf,
+      gr = function(theta, unit) {
+        if (constraint$support(theta)) -score_fn(theta) else rep(NA, length(theta))
+      },
+      max_iter = max_iter,
+      control = list(reltol = tol, trace = report,
+                     REPORT = if (report > 0) report else 1)
     )
-    # optim() may move a rounding error past the last point it evaluated, which
-    # can be just outside the support
-    if (!constraint$support(result$par)) result[names(best)] <- best
-
-    hessian <- .optim_hessian(result$par, loglike, constraint = constraint)
-    .optim_to_mle(problem, result, "bfgs", hessian = hessian)
   }
 }
 
@@ -159,6 +211,13 @@ bfgs <- function(max_iter = 100L, tol = 1e-8, report = 0L) {
 #' The search follows \code{lower} and \code{upper} only, so set them to match the
 #' problem's constraint. An estimate that breaks the constraint gives a warning
 #' and is reported as not converged.
+#'
+#' If \code{optim} stops by itself short of a maximum, the search goes on from there
+#' in units of about one standard error of each parameter. \code{max_iter} limits
+#' the whole search. If a starting value other than 0 is below 0.01 or above 100 in
+#' size, the first search measures each parameter in units of its starting value.
+#' The result counts as converged only if the estimate passes the checks in
+#' \code{\link{is_converged}}.
 #'
 #' @examples
 #' \donttest{
@@ -189,25 +248,14 @@ lbfgsb <- function(lower = -Inf, upper = Inf, max_iter = 100L, tol = 1e-8) {
     gr <- if (is.null(problem$.score)) {
       .box_gradient(fn, lower, upper)
     } else {
-      function(theta) -problem$.score(theta)
+      function(theta, unit) -problem$.score(theta)
     }
 
-    result <- optim(
-      par = theta0,
-      fn = fn,
-      gr = gr,
-      method = "L-BFGS-B",
-      lower = lower,
-      upper = upper,
-      control = list(maxit = max_iter, factr = tol / .Machine$double.eps),
-      hessian = FALSE
+    .maximize_by_optim(
+      problem, theta0, "lbfgsb", "L-BFGS-B", fn, gr,
+      max_iter = max_iter, control = list(factr = tol / .Machine$double.eps),
+      lower = lower, upper = upper
     )
-
-    hessian <- .optim_hessian(
-      result$par, loglike,
-      constraint = problem$constraint, lower = lower, upper = upper
-    )
-    .optim_to_mle(problem, result, "lbfgsb", hessian = hessian)
   }
 }
 
@@ -217,7 +265,7 @@ lbfgsb <- function(lower = -Inf, upper = Inf, max_iter = 100L, tol = 1e-8) {
 #' This is a derivative-free method useful when gradients are unavailable
 #' or unreliable.
 #'
-#' @param max_iter Maximum number of iterations
+#' @param max_iter Maximum number of function evaluations
 #' @param tol Convergence tolerance
 #' @return A solver function
 #'
@@ -225,6 +273,13 @@ lbfgsb <- function(lower = -Inf, upper = Inf, max_iter = 100L, tol = 1e-8) {
 #' Nelder-Mead doesn't use gradient information, making it robust but
 #' potentially slower. It's useful as a fallback when gradient-based
 #' methods fail, or for problems with non-smooth likelihoods.
+#'
+#' If \code{optim} stops by itself short of a maximum, the search goes on from there
+#' in units of about one standard error of each parameter. \code{max_iter} limits
+#' the whole search. If a starting value other than 0 is below 0.01 or above 100 in
+#' size, the first search measures each parameter in units of its starting value.
+#' The result counts as converged only if the estimate passes the checks in
+#' \code{\link{is_converged}}.
 #'
 #' @examples
 #' \donttest{
@@ -257,20 +312,10 @@ nelder_mead <- function(max_iter = 500L, tol = 1e-8) {
       theta0 <- constraint$project(theta0)
     }
 
-    fn <- function(theta) {
-      if (!constraint$support(theta)) return(Inf)
-      -loglike(theta)
-    }
-
-    result <- optim(
-      par = theta0,
-      fn = fn,
-      method = "Nelder-Mead",
-      control = list(maxit = max_iter, reltol = tol),
-      hessian = FALSE
+    .maximize_by_optim(
+      problem, theta0, "nelder_mead", "Nelder-Mead",
+      fn = function(theta) if (constraint$support(theta)) -loglike(theta) else Inf,
+      gr = NULL, max_iter = max_iter, control = list(reltol = tol)
     )
-
-    hessian <- .optim_hessian(result$par, loglike, constraint = constraint)
-    .optim_to_mle(problem, result, "nelder_mead", hessian = hessian)
   }
 }

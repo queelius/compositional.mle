@@ -30,6 +30,13 @@ Use this when you have simple bound constraints.
 The search follows \code{lower} and \code{upper} only, so set them to match the
 problem's constraint. An estimate that breaks the constraint gives a warning
 and is reported as not converged.
+
+If \code{optim} stops by itself short of a maximum, the search goes on from there
+in units of about one standard error of each parameter. \code{max_iter} limits
+the whole search. If a starting value other than 0 is below 0.01 or above 100 in
+size, the first search measures each parameter in units of its starting value.
+The result counts as converged only if the estimate passes the checks in
+\code{\link{is_converged}}.
 }
 \examples{
 \donttest{

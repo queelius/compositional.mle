@@ -7,8 +7,8 @@
 #' @param line_search Use backtracking line search for adaptive step sizes
 #' @param max_iter Maximum number of iterations
 #' @param tol Tolerance. Iteration stops when the parameters change by less than
-#'   this, and the result counts as converged when a further Newton step is
-#'   predicted to raise the log-likelihood by less than this.
+#'   this. For the result to count as converged, a Newton step must be predicted to
+#'   raise the log-likelihood by no more than this. See \code{\link{is_converged}}.
 #' @param backtrack_ratio Step size reduction factor for line search (0 < r < 1)
 #' @param min_step Minimum step size before giving up
 #' @param verbose Logical; if TRUE and the \pkg{cli} package is installed,
@@ -22,8 +22,9 @@
 #'
 #' The solver respects constraints defined in the problem via projection.
 #'
-#' Convergence is judged at the final estimate, so it does not depend on which
-#' stopping rule ended the search. See \code{\link{is_converged}}.
+#' With line search, no step is longer than \code{learning_rate}. An estimate that is
+#' far from the start in the units of the parameters, such as a scale of 1e5, may
+#' not be reached in \code{max_iter} steps. The result is then not converged.
 #'
 #' @examples
 #' # Create a solver with default parameters
@@ -123,10 +124,8 @@ gradient_ascent <- function(
     }
 
     ll_final <- loglike(theta)
-    fisher <- .numerical_fisher(loglike, theta, constraint$support)
-    grad <- score(theta)
-    converged <- .is_stationary(theta, grad, .newton_direction(fisher, grad),
-                                ll_final, constraint, tol)
+    fisher <- .observed_information(problem, theta)
+    converged <- .at_maximum(problem, theta, tol, info = fisher)
     progress$finish(converged, iter, ll_final)
 
     hessian <- if (!is.null(fisher)) -fisher else NULL
@@ -199,11 +198,24 @@ gradient_ascent <- function(
   as.vector(e$vectors %*% (crossprod(e$vectors, grad / s) / size)) / s
 }
 
-# TRUE if theta is a maximum to working precision: a full Newton step, projected
-# into the support, is predicted to raise the log-likelihood by less than `tol`
-# or by less than rounding error can show. Unlike the size of the gradient or of
-# the last step, this does not depend on the units of the parameters. The
-# projection lets a maximum on the edge of the support count.
+# FALSE for the parameters that are on the edge of the support with the score
+# pointing out of it. They stay there while the others move.
+.free_to_move <- function(theta, grad, constraint) {
+  size <- ifelse(theta == 0, 1, abs(theta))
+  vapply(seq_along(theta), function(i) {
+    if (!is.finite(grad[i]) || grad[i] == 0) return(TRUE)
+    outward <- function(step) replace(theta, i, theta[i] + sign(grad[i]) * step)
+    far <- outward(size[i])
+    if (isTRUE(constraint$support(far))) return(TRUE)
+    back <- constraint$project(far)
+    if (isTRUE(constraint$support(back))) return(back[i] != theta[i])
+    isTRUE(constraint$support(outward(1e-8 * size[i])))
+  }, logical(1))
+}
+
+# TRUE if a full Newton step, projected into the support, is predicted to raise the
+# log-likelihood by less than `tol` or by less than rounding error can show. This
+# only ends the iteration. .at_maximum() decides whether the solver converged.
 .is_stationary <- function(theta, grad, direction, ll, constraint, tol) {
   target <- theta + direction
   if (!isTRUE(constraint$support(target))) target <- constraint$project(target)

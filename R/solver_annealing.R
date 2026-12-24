@@ -134,7 +134,7 @@ sim_anneal <- function(
 
     progress$finish(temp < min_temp, iter, best_ll)
 
-    fisher <- .numerical_fisher(loglike, best_theta, constraint$support)
+    fisher <- .observed_information(problem, best_theta)
     hessian <- if (!is.null(fisher)) -fisher else NULL
 
     .build_result(problem, best_theta, best_ll, temp < min_temp, hessian,

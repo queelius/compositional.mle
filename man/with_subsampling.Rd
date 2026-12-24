@@ -2,7 +2,7 @@
 % Please edit documentation in R/transformers.R
 \name{with_subsampling}
 \alias{with_subsampling}
-\title{Create stochastic log-likelihood with subsampling}
+\title{Create stochastic log-likelihood with subsampling (experimental)}
 \usage{
 with_subsampling(loglike, data, subsample_size, replace = FALSE)
 }
@@ -22,12 +22,13 @@ Transformed log-likelihood function
 Transforms a log-likelihood function to use only a random subsample of
 observations. Every call draws a new subsample.
 }
-\section{Not for use with the solvers}{
+\section{Experimental}{
 
-Do not pass the result to \code{\link{mle_problem}}. The solvers compare
-log-likelihoods at different parameters, and compute derivatives from such
-differences. With a new subsample at every call, those differences mostly
-measure the change of subsample, and the estimates are noise.
+This function is experimental, and it is known not to work with the solvers in
+this package. Do not pass the result to \code{\link{mle_problem}}. A line search
+compares log-likelihoods at different parameters, and numerical derivatives are
+computed from such differences. With a new subsample at every call, those
+differences mostly measure the change of subsample, and the estimates are noise.
 
 The value is the log-likelihood of the subsample. Multiply it by the number of
 observations over \code{subsample_size} to estimate the full log-likelihood.

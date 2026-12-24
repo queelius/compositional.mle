@@ -16,12 +16,16 @@ A solver function with signature (problem, theta0, trace) ->
 \description{
 Newton-Raphson run with the information matrix that you supply as
 \code{fisher} in \code{\link{mle_problem}}. This is Fisher scoring if that
-function returns the expected information.
+function returns the expected information. Without a \code{fisher} function it is
+Newton's method.
 }
 \details{
 The package cannot work out expected information for you. If the problem has no
-\code{fisher} function, the observed information is computed numerically and
-this solver is the same as \code{\link{newton_raphson}}.
+\code{fisher} function, the observed information is computed numerically, and
+this solver does exactly what \code{\link{newton_raphson}} does, under the name
+\code{fisher_scoring}. The same holds for a problem made from a
+\code{likelihood_model}, whose \code{fisher} function is the observed
+information.
 
 The expected and observed information agree for exponential families in their
 natural parameters. For other models they differ. Scoring can then be steadier

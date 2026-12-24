@@ -38,7 +38,8 @@ mle_problem(loglike, ...)
 \item{...}{Additional arguments (unused).}
 
 \item{score}{Score function (gradient of log-likelihood). If NULL,
-computed numerically via numDeriv::grad when needed.}
+computed numerically via numDeriv::grad when needed, with steps that suit the
+log-likelihood.}
 
 \item{fisher}{Fisher information matrix function, observed or expected. If
 NULL, the observed information is computed numerically when needed, with

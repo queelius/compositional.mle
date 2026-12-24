@@ -39,8 +39,10 @@ when the likelihood decomposes nicely along coordinate directions.
 }
 \details{
 Each cycle consists of optimizing each coordinate in turn using a simple
-golden section search. The algorithm converges when the log-likelihood
-improvement in a full cycle is less than \code{tol}.
+golden section search. The search ends when a full cycle improves the
+log-likelihood by less than \code{tol}. With strongly correlated parameters that
+can happen short of the maximum. The result counts as converged only if the
+estimate also passes the checks in \code{\link{is_converged}}.
 
 Coordinate ascent can be effective when:
 \itemize{

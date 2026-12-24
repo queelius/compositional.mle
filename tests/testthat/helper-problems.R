@@ -53,3 +53,7 @@ create_test_solver_result <- function(par, value, convergence = 0L,
   )
   result
 }
+
+# algebraic.mle warns about the standard errors of parameters that the data cannot
+# identify, and of estimates that are not a maximum
+quietly <- function(fit) suppressWarnings(fit, classes = "unidentified_parameters")

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `compositional.mle` is an R package for composable maximum likelihood estimation. Solvers are first-class functions that combine via operators: sequential chaining (`%>>%`), parallel racing (`%|%`), and random restarts (`with_restarts`). The design follows SICP principles where combining solvers yields a solver (closure property).
 
-Key dependencies: `algebraic.mle` (>= 2.0.0) provides the base `mle` class for results. `likelihood.model` (optional, in Suggests) enables direct bridge via `mle_problem(model, data)`.
+Key dependencies: `algebraic.mle` (>= 2.1.0) provides the base `mle` class for results and `numerical_fim()`, the numerical information matrix. `likelihood.model` (optional, in Suggests) enables direct bridge via `mle_problem(model, data)`.
 
 
 ## Development Commands
@@ -67,6 +67,7 @@ strategy <- chain(gradient_ascent(), newton_raphson(), early_stop = is_converged
 | `R/compose.R` | Composition operators: `%>>%`, `%|%`, `chain()`, `race()`, `with_restarts()`, `unless_converged()` |
 | `R/trace.R` | `mle_trace()` - configurable iteration tracing |
 | `R/config.R` | `mle_constraint()` - type-safe constraint objects |
+| `R/convergence.R` | `.at_maximum()` - the one rule behind `converged` in every local solver |
 
 ### Solver Factories
 
@@ -85,7 +86,8 @@ strategy <- chain(gradient_ascent(), newton_raphson(), early_stop = is_converged
 All solvers return `solver_result` objects (class vector: `c("solver_result", "mle_fit_numerical", "mle_fit")`) with:
 - `$theta.hat` - MLE estimate
 - `$loglike` - log-likelihood at MLE
-- `$converged` - convergence flag. Its meaning per solver is in `?is_converged`.
+- `$converged` - convergence flag. Every local solver sets it with
+  `.at_maximum()`. New solvers should too. The meaning is in `?is_converged`.
   Grid and random search never report convergence
 - `$solver_info` - nested list containing all solver metadata:
   - `$solver_info$name` - solver name (e.g., `"gradient_ascent"`, `"bfgs"`)
