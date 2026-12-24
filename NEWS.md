@@ -1,3 +1,10 @@
+# compositional.mle (development version)
+
+* `bfgs()`, `lbfgsb()` and `nelder_mead()` no longer fail when the solution is
+  at or near a constraint boundary. If no finite Hessian can be computed there,
+  the fit is returned without one. This also fixes `with_restarts()` around a
+  chained solver (#1, @M-Colley).
+
 # compositional.mle 2.0.1
 
 * Failed solvers retain their result slots in `race()` and `with_restarts()`.

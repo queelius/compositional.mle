@@ -283,6 +283,30 @@ test_that("with_restarts retains successful fits when other attempts fail", {
   expect_error(last_failure(problem, -1), "All restart attempts failed")
 })
 
+test_that("with_restarts works with %>>% composed solver near constraint boundary", {
+  set.seed(42)
+  prob <- mle_problem(
+    loglike = function(par) -sum(par^2),
+    n_obs = 10,
+    constraint = mle_constraint(
+      support = function(par) all(par > 0),
+      project = function(par) pmax(par, 1e-10)
+    )
+  )
+
+  solver <- with_restarts(
+    lbfgsb(lower = rep(1e-10, 2)) %>>% nelder_mead(),
+    n = 3,
+    sampler = function() runif(2, 0.1, 2)
+  )
+  result <- solver(prob, c(1, 1))
+
+  expect_true(is_solver_result(result))
+  expect_equal(result$theta.hat, c(1e-10, 1e-10), tolerance = 1e-8)
+  expect_equal(result$solver_info$composition$strategy, "restarts")
+  expect_equal(result$solver_info$composition$n_restarts, 3L)
+})
+
 test_that("race preserves one result slot per solver including failures", {
   problem <- mle_problem(function(theta) -(theta - 2)^2)
   failed <- function(problem, theta0, trace) stop("Solver failed")

@@ -116,10 +116,10 @@ NULL
 
 # Compute Fisher information numerically, returning NULL on failure
 .numerical_fisher <- function(loglike, theta) {
-  tryCatch(
-    -numDeriv::hessian(loglike, theta),
-    error = function(e) NULL
-  )
+  tryCatch({
+    h <- suppressWarnings(numDeriv::hessian(loglike, theta))
+    if (is.matrix(h) && all(is.finite(h))) -h else NULL
+  }, error = function(e) NULL)
 }
 
 # Build an mle_numerical result from iterative solver output
