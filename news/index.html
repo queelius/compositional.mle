@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,9 +40,38 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="compositionalmle-development-version">compositional.mle (development version)<a class="anchor" aria-label="anchor" href="#compositionalmle-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="2.1.0" id="compositionalmle-210">compositional.mle 2.1.0<a class="anchor" aria-label="anchor" href="#compositionalmle-210"></a></h2>
+<p>This version corrects wrong estimates, wrong standard errors and wrong convergence flags. It needs <code>algebraic.mle</code> 2.1.0 or later. With earlier versions the standard errors of parameters of very different sizes are wrong.</p>
 <ul><li>
+<code><a href="../reference/is_converged.html">is_converged()</a></code> now means the same for every local solver: the estimate passed numerical checks for a local maximum. <code><a href="../reference/is_converged.html">?is_converged</a></code> lists them, with their limits. They do not depend on the units of the parameters. Until now <code><a href="../reference/gradient_ascent.html">gradient_ascent()</a></code>, <code><a href="../reference/newton_raphson.html">newton_raphson()</a></code> and <code><a href="../reference/fisher_scoring.html">fisher_scoring()</a></code> said <code>FALSE</code> for most fits that were exact, and could say <code>TRUE</code> after a very small step far from the maximum. The others said <code>TRUE</code> whenever the search ended by itself, even short of the maximum, at a saddle point or at a minimum. Refit where the flag changes to <code>FALSE</code>. <code>TRUE</code> still does not mean that the maximum is the highest one.</li>
+<li>A fit that did not converge gives no warning about its standard errors. Check <code><a href="../reference/is_converged.html">is_converged()</a></code> before you use them.</li>
+<li>A maximum on an edge of the support that depends on several parameters at once, such as a limit on their sum, is always reported as not converged, because the checks cannot be made there.</li>
+<li>
+<code><a href="../reference/bfgs.html">bfgs()</a></code>, <code><a href="../reference/lbfgsb.html">lbfgsb()</a></code> and <code><a href="../reference/nelder_mead.html">nelder_mead()</a></code> could stop far from the maximum when a parameter was very large or very small. From a start at 1.5 times the scale, <code><a href="../reference/bfgs.html">bfgs()</a></code> and <code><a href="../reference/lbfgsb.html">lbfgsb()</a></code> left the scale of a Weibull fit where it was in units of 1e6, and reported convergence. The search now takes its first units from the starting values if they are far from 1, and goes on if it ends short of a maximum. Fits that had reached the maximum change by no more than the tolerance of the search. Rerun fits made with these solvers: where the log-likelihood rises, the earlier estimate was wrong. Parameters above about 100 or below about 0.01 are most at risk.</li>
+<li>
+<code><a href="../reference/newton_raphson.html">newton_raphson()</a></code> and <code><a href="../reference/fisher_scoring.html">fisher_scoring()</a></code> now try the full Newton step first. Every step used to be cut to length 1 or less, so the solver could stop far from the maximum: starting 1000 away, it was still 950 away after 50 iterations. Where the log-likelihood is not concave, the step now always leads uphill. If you used either with its default settings, check <code><a href="../reference/is_converged.html">is_converged()</a></code> and refit where it was <code>FALSE</code>.</li>
+<li>
+<code><a href="../reference/newton_raphson.html">newton_raphson()</a></code> and <code><a href="../reference/fisher_scoring.html">fisher_scoring()</a></code> could stop short when one parameter was on the edge of the support. The others now take a Newton step of their own. The result has no standard errors if the estimate is on the edge and you supplied no <code>fisher</code> function, as for the other solvers. The numbers reported there before were not valid.</li>
+<li>Standard errors no longer depend on the units of the data. Every solver, and <code><a href="../reference/get_fisher.html">get_fisher()</a></code>, now takes finite-difference steps sized by the curvature of the log-likelihood. Earlier versions could be badly wrong when a parameter was large relative to its standard error, or very small. For a logistic location near 1000 they reported 0.145 instead of 0.100. Refit any model like that if you relied on its standard errors.</li>
+<li>The numerical score, also from <code><a href="../reference/get_score.html">get_score()</a></code>, stopped with an error for positive parameters below about 2e-5, such as a failure rate per hour. It was wrong for parameters that are very large next to their standard errors: for a logistic location near 1e6 it could be -9.7 instead of -32.3. Its steps now suit the log-likelihood.</li>
+<li>
 <code><a href="../reference/bfgs.html">bfgs()</a></code>, <code><a href="../reference/lbfgsb.html">lbfgsb()</a></code> and <code><a href="../reference/nelder_mead.html">nelder_mead()</a></code> no longer fail when the solution is at or near a constraint boundary. If no finite Hessian can be computed there, the fit is returned without one. This also fixes <code><a href="../reference/with_restarts.html">with_restarts()</a></code> around a chained solver (<a href="https://github.com/queelius/compositional.mle/issues/1" class="external-link">#1</a>, <a href="https://github.com/M-Colley" class="external-link">@M-Colley</a>).</li>
+<li>
+<code><a href="../reference/lbfgsb.html">lbfgsb()</a></code> no longer stops with an error when its search touches a bound.</li>
+<li>Solvers no longer fail when the maximum is on the edge of the support and the score is numerical.</li>
+<li>
+<code><a href="../reference/grid_search.html">grid_search()</a></code> and <code><a href="../reference/random_search.html">random_search()</a></code> no longer report convergence. With <code>chain(early_stop = )</code> or <code><a href="../reference/unless_converged.html">unless_converged()</a></code>, the best grid point used to be returned as the final estimate. Refit if you used either that way.</li>
+<li>
+<code><a href="../reference/coordinate_ascent.html">coordinate_ascent()</a></code> could stop at the wrong place and report convergence when the support was narrow, as for probabilities, or with <code>line_search = FALSE</code>. It also could not reach estimates far from zero. Refit in those cases.</li>
+<li>
+<code><a href="../reference/race.html">race()</a></code>, <code>%|%</code> and <code><a href="../reference/with_restarts.html">with_restarts()</a></code> no longer return an estimate that breaks the problem’s constraint. <code><a href="../reference/lbfgsb.html">lbfgsb()</a></code> follows only its own bounds. It now warns and reports no convergence if its estimate breaks the constraint. Refit if you raced <code><a href="../reference/lbfgsb.html">lbfgsb()</a></code> without bounds that match the constraint.</li>
+<li>
+<code>theta_names</code> and <code>n_obs</code> from <code><a href="../reference/mle_problem.html">mle_problem()</a></code> now reach the result, so <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> show the names and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> works. Code that compares estimates with unnamed numbers may need <code><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname()</a></code>.</li>
+<li>
+<code><a href="../reference/optimization_path.html">optimization_path()</a></code> and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> no longer invent gradient norms for a chain that mixes solvers with and without gradients. The missing ones are <code>NA</code>.</li>
+<li>
+<code><a href="../reference/with_subsampling.html">with_subsampling()</a></code> is now marked as experimental. It was advertised for mini-batch fitting, which does not work with the solvers in this package. Do not rely on estimates obtained that way.</li>
+<li>Documentation: <code><a href="../reference/fisher_scoring.html">fisher_scoring()</a></code> is Newton’s method unless you supply a function for the expected information, and its help page now says so. The README example of a global search now finds the global maximum. The ecosystem vignette called <code>mle_weighted()</code>, which no longer exists, and its likelihood ratio example gave p = 6e-42 where the answer is 0.57. Its code now runs.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.0.1" id="compositionalmle-201">compositional.mle 2.0.1<a class="anchor" aria-label="anchor" href="#compositionalmle-201"></a></h2><p class="text-muted">CRAN release: 2026-10-28</p>
@@ -59,7 +88,7 @@
 <li>
 <code>is_mle_numerical()</code> replaced by <code><a href="../reference/is_solver_result.html">is_solver_result()</a></code>.</li>
 <li>
-<code><a href="../reference/compose.html">compose()</a></code> removed from exports — use <code><a href="../reference/chain.html">chain()</a></code> instead (superset with <code>early_stop</code>).</li>
+<code><a href="../reference/compose.html">compose()</a></code> is now internal, though still exported. Use <code><a href="../reference/chain.html">chain()</a></code> instead (superset with <code>early_stop</code>).</li>
 <li>
 <code><a href="../reference/mle_problem.html">mle_problem()</a></code> is now an S3 generic dispatching on its first argument.</li>
 <li>Requires <code>algebraic.mle &gt;= 2.0.0</code>.</li>

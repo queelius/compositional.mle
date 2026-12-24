@@ -12,8 +12,7 @@
 - Documentation sources: `README.Rmd` (rendered into `README.md`),
   vignettes in `vignettes/`, and pkgdown site output in `docs/` driven
   by `_pkgdown.yml`.
-- Additional references: `DESIGN.md` for architecture context and
-  `TESTING_SUMMARY.md` for historical coverage notes.
+- Additional references: `CLAUDE.md` for architecture context.
 
 ## Build, Test, and Development Commands
 
@@ -65,5 +64,5 @@
   and list tests executed. Link related issues and include output
   snippets when convergence tuning changes behavior.
 - Avoid committing generated artifacts unless intentional (`docs/`
-  pkgdown output is versioned); never edit `README.md` directly—update
+  pkgdown output is versioned); never edit `README.md` directly, update
   `README.Rmd`.

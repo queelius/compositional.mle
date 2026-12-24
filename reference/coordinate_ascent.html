@@ -11,7 +11,7 @@ when the likelihood decomposes nicely along coordinate directions."></head><body
 
     <a class="navbar-brand me-2" href="../index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,7 +71,8 @@ when the likelihood decomposes nicely along coordinate directions.</p>
 
 
 <dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
-<dd><p>Convergence tolerance on log-likelihood change</p></dd>
+<dd><p>Convergence tolerance on log-likelihood change, and on the step size
+in non-line-search mode</p></dd>
 
 
 <dt id="arg-line-search">line_search<a class="anchor" aria-label="anchor" href="#arg-line-search"></a></dt>
@@ -79,7 +80,8 @@ when the likelihood decomposes nicely along coordinate directions.</p>
 
 
 <dt id="arg-learning-rate">learning_rate<a class="anchor" aria-label="anchor" href="#arg-learning-rate"></a></dt>
-<dd><p>Step size for non-line-search mode (default 0.1)</p></dd>
+<dd><p>First step size for non-line-search mode (default 0.1).
+The step for a coordinate is halved whenever it does not help.</p></dd>
 
 
 <dt id="arg-cycle-order">cycle_order<a class="anchor" aria-label="anchor" href="#arg-cycle-order"></a></dt>
@@ -98,8 +100,10 @@ display progress during optimization. Default is FALSE.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Each cycle consists of optimizing each coordinate in turn using a simple
-golden section search. The algorithm converges when the log-likelihood
-improvement in a full cycle is less than <code>tol</code>.</p>
+golden section search. The search ends when a full cycle improves the
+log-likelihood by less than <code>tol</code>. With strongly correlated parameters that
+can happen short of the maximum. The result counts as converged only if the
+estimate also passes the checks in <code><a href="is_converged.html">is_converged</a></code>.</p>
 <p>Coordinate ascent can be effective when:</p><ul><li><p>Parameters are on very different scales</p></li>
 <li><p>The likelihood has axis-aligned ridges</p></li>
 <li><p>Computing the full gradient is expensive</p></li>

@@ -11,7 +11,7 @@ or unreliable."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,7 +60,7 @@ or unreliable.</p>
 
 
 <dl><dt id="arg-max-iter">max_iter<a class="anchor" aria-label="anchor" href="#arg-max-iter"></a></dt>
-<dd><p>Maximum number of iterations</p></dd>
+<dd><p>Maximum number of function evaluations</p></dd>
 
 
 <dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
@@ -76,6 +76,12 @@ or unreliable.</p>
     <p>Nelder-Mead doesn't use gradient information, making it robust but
 potentially slower. It's useful as a fallback when gradient-based
 methods fail, or for problems with non-smooth likelihoods.</p>
+<p>If <code>optim</code> stops by itself short of a maximum, the search goes on from there
+in units of about one standard error of each parameter. <code>max_iter</code> limits
+the whole search. If a starting value other than 0 is below 0.01 or above 100 in
+size, the first search measures each parameter in units of its starting value.
+The result counts as converged only if the estimate passes the checks in
+<code><a href="is_converged.html">is_converged</a></code>.</p>
     </div>
 
     <div class="section level2">

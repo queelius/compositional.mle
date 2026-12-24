@@ -9,7 +9,7 @@ statistical specification from the optimization strategy."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,12 +92,14 @@ statistical specification from the optimization strategy.</p>
 
 <dt id="arg-score">score<a class="anchor" aria-label="anchor" href="#arg-score"></a></dt>
 <dd><p>Score function (gradient of log-likelihood). If NULL,
-computed numerically via numDeriv::grad when needed.</p></dd>
+computed numerically via numDeriv::grad when needed, with steps that suit the
+log-likelihood.</p></dd>
 
 
 <dt id="arg-fisher">fisher<a class="anchor" aria-label="anchor" href="#arg-fisher"></a></dt>
-<dd><p>Fisher information matrix function. If NULL, computed
-numerically via numDeriv::hessian when needed.</p></dd>
+<dd><p>Fisher information matrix function, observed or expected. If
+NULL, the observed information is computed numerically when needed, with
+steps scaled to the curvature.</p></dd>
 
 
 <dt id="arg-constraint">constraint<a class="anchor" aria-label="anchor" href="#arg-constraint"></a></dt>
@@ -105,11 +107,13 @@ numerically via numDeriv::hessian when needed.</p></dd>
 
 
 <dt id="arg-theta-names">theta_names<a class="anchor" aria-label="anchor" href="#arg-theta-names"></a></dt>
-<dd><p>Character vector of parameter names for nice output</p></dd>
+<dd><p>Character vector of parameter names. Every solver puts them
+on the estimate, so <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> show them.</p></dd>
 
 
 <dt id="arg-n-obs">n_obs<a class="anchor" aria-label="anchor" href="#arg-n-obs"></a></dt>
-<dd><p>Number of observations (for AIC/BIC computation)</p></dd>
+<dd><p>Number of observations. Every solver stores it in the result, where
+<code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> find it.</p></dd>
 
 
 <dt id="arg-cache-derivatives">cache_derivatives<a class="anchor" aria-label="anchor" href="#arg-cache-derivatives"></a></dt>

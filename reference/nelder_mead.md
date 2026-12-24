@@ -15,7 +15,7 @@ nelder_mead(max_iter = 500L, tol = 1e-08)
 
 - max_iter:
 
-  Maximum number of iterations
+  Maximum number of function evaluations
 
 - tol:
 
@@ -30,6 +30,14 @@ A solver function
 Nelder-Mead doesn't use gradient information, making it robust but
 potentially slower. It's useful as a fallback when gradient-based
 methods fail, or for problems with non-smooth likelihoods.
+
+If `optim` stops by itself short of a maximum, the search goes on from
+there in units of about one standard error of each parameter. `max_iter`
+limits the whole search. If a starting value other than 0 is below 0.01
+or above 100 in size, the first search measures each parameter in units
+of its starting value. The result counts as converged only if the
+estimate passes the checks in
+[`is_converged`](https://queelius.github.io/compositional.mle/reference/is_converged.md).
 
 ## Examples
 

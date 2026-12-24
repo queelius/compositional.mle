@@ -48,12 +48,14 @@ print(x, ...)
 - score:
 
   Score function (gradient of log-likelihood). If NULL, computed
-  numerically via numDeriv::grad when needed.
+  numerically via numDeriv::grad when needed, with steps that suit the
+  log-likelihood.
 
 - fisher:
 
-  Fisher information matrix function. If NULL, computed numerically via
-  numDeriv::hessian when needed.
+  Fisher information matrix function, observed or expected. If NULL, the
+  observed information is computed numerically when needed, with steps
+  scaled to the curvature.
 
 - constraint:
 
@@ -61,11 +63,15 @@ print(x, ...)
 
 - theta_names:
 
-  Character vector of parameter names for nice output
+  Character vector of parameter names. Every solver puts them on the
+  estimate, so [`coef()`](https://rdrr.io/r/stats/coef.html) and
+  [`confint()`](https://rdrr.io/r/stats/confint.html) show them.
 
 - n_obs:
 
-  Number of observations (for AIC/BIC computation)
+  Number of observations. Every solver stores it in the result, where
+  [`nobs()`](https://rdrr.io/r/stats/nobs.html) and
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html) find it.
 
 - cache_derivatives:
 

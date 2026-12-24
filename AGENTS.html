@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,7 +46,7 @@
 <ul><li>Package source lives in <code>R/</code> (solvers, composition operators, tracing, configuration). Keep new APIs exported via roxygen comments (<code>@export</code>) and rely on <code>devtools::document()</code> to refresh <code>NAMESPACE</code> and <code>man/</code>.</li>
 <li>Tests are under <code>tests/testthat/</code>; prefer <code>test-&lt;topic&gt;.R</code> files that mirror the module names (e.g., <code>test-solvers.R</code>, <code>test-transformers.R</code>).</li>
 <li>Documentation sources: <code>README.Rmd</code> (rendered into <code>README.md</code>), vignettes in <code>vignettes/</code>, and pkgdown site output in <code>docs/</code> driven by <code>_pkgdown.yml</code>.</li>
-<li>Additional references: <code>DESIGN.md</code> for architecture context and <code>TESTING_SUMMARY.md</code> for historical coverage notes.</li>
+<li>Additional references: <code>CLAUDE.md</code> for architecture context.</li>
 </ul></div>
 <div class="section level2">
 <h2 id="build-test-and-development-commands">Build, Test, and Development Commands<a class="anchor" aria-label="anchor" href="#build-test-and-development-commands"></a></h2>
@@ -76,7 +76,7 @@
 <h2 id="commit--pull-request-guidelines">Commit &amp; Pull Request Guidelines<a class="anchor" aria-label="anchor" href="#commit--pull-request-guidelines"></a></h2>
 <ul><li>Commit messages follow short, imperative summaries (e.g., <code>Add Remotes field for algebraic.mle dependency</code>). Squash fixup noise locally.</li>
 <li>PRs should describe the change, note any new commands or tuning flags, and list tests executed. Link related issues and include output snippets when convergence tuning changes behavior.</li>
-<li>Avoid committing generated artifacts unless intentional (<code>docs/</code> pkgdown output is versioned); never edit <code>README.md</code> directly—update <code>README.Rmd</code>.</li>
+<li>Avoid committing generated artifacts unless intentional (<code>docs/</code> pkgdown output is versioned); never edit <code>README.md</code> directly, update <code>README.Rmd</code>.</li>
 </ul></div>
 </div>
 

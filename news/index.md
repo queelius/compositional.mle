@@ -1,7 +1,83 @@
 # Changelog
 
-## compositional.mle (development version)
+## compositional.mle 2.1.0
 
+This version corrects wrong estimates, wrong standard errors and wrong
+convergence flags. It needs `algebraic.mle` 2.1.0 or later. With earlier
+versions the standard errors of parameters of very different sizes are
+wrong.
+
+- [`is_converged()`](https://queelius.github.io/compositional.mle/reference/is_converged.md)
+  now means the same for every local solver: the estimate passed
+  numerical checks for a local maximum.
+  [`?is_converged`](https://queelius.github.io/compositional.mle/reference/is_converged.md)
+  lists them, with their limits. They do not depend on the units of the
+  parameters. Until now
+  [`gradient_ascent()`](https://queelius.github.io/compositional.mle/reference/gradient_ascent.md),
+  [`newton_raphson()`](https://queelius.github.io/compositional.mle/reference/newton_raphson.md)
+  and
+  [`fisher_scoring()`](https://queelius.github.io/compositional.mle/reference/fisher_scoring.md)
+  said `FALSE` for most fits that were exact, and could say `TRUE` after
+  a very small step far from the maximum. The others said `TRUE`
+  whenever the search ended by itself, even short of the maximum, at a
+  saddle point or at a minimum. Refit where the flag changes to `FALSE`.
+  `TRUE` still does not mean that the maximum is the highest one.
+- A fit that did not converge gives no warning about its standard
+  errors. Check
+  [`is_converged()`](https://queelius.github.io/compositional.mle/reference/is_converged.md)
+  before you use them.
+- A maximum on an edge of the support that depends on several parameters
+  at once, such as a limit on their sum, is always reported as not
+  converged, because the checks cannot be made there.
+- [`bfgs()`](https://queelius.github.io/compositional.mle/reference/bfgs.md),
+  [`lbfgsb()`](https://queelius.github.io/compositional.mle/reference/lbfgsb.md)
+  and
+  [`nelder_mead()`](https://queelius.github.io/compositional.mle/reference/nelder_mead.md)
+  could stop far from the maximum when a parameter was very large or
+  very small. From a start at 1.5 times the scale,
+  [`bfgs()`](https://queelius.github.io/compositional.mle/reference/bfgs.md)
+  and
+  [`lbfgsb()`](https://queelius.github.io/compositional.mle/reference/lbfgsb.md)
+  left the scale of a Weibull fit where it was in units of 1e6, and
+  reported convergence. The search now takes its first units from the
+  starting values if they are far from 1, and goes on if it ends short
+  of a maximum. Fits that had reached the maximum change by no more than
+  the tolerance of the search. Rerun fits made with these solvers: where
+  the log-likelihood rises, the earlier estimate was wrong. Parameters
+  above about 100 or below about 0.01 are most at risk.
+- [`newton_raphson()`](https://queelius.github.io/compositional.mle/reference/newton_raphson.md)
+  and
+  [`fisher_scoring()`](https://queelius.github.io/compositional.mle/reference/fisher_scoring.md)
+  now try the full Newton step first. Every step used to be cut to
+  length 1 or less, so the solver could stop far from the maximum:
+  starting 1000 away, it was still 950 away after 50 iterations. Where
+  the log-likelihood is not concave, the step now always leads uphill.
+  If you used either with its default settings, check
+  [`is_converged()`](https://queelius.github.io/compositional.mle/reference/is_converged.md)
+  and refit where it was `FALSE`.
+- [`newton_raphson()`](https://queelius.github.io/compositional.mle/reference/newton_raphson.md)
+  and
+  [`fisher_scoring()`](https://queelius.github.io/compositional.mle/reference/fisher_scoring.md)
+  could stop short when one parameter was on the edge of the support.
+  The others now take a Newton step of their own. The result has no
+  standard errors if the estimate is on the edge and you supplied no
+  `fisher` function, as for the other solvers. The numbers reported
+  there before were not valid.
+- Standard errors no longer depend on the units of the data. Every
+  solver, and
+  [`get_fisher()`](https://queelius.github.io/compositional.mle/reference/get_fisher.md),
+  now takes finite-difference steps sized by the curvature of the
+  log-likelihood. Earlier versions could be badly wrong when a parameter
+  was large relative to its standard error, or very small. For a
+  logistic location near 1000 they reported 0.145 instead of 0.100.
+  Refit any model like that if you relied on its standard errors.
+- The numerical score, also from
+  [`get_score()`](https://queelius.github.io/compositional.mle/reference/get_score.md),
+  stopped with an error for positive parameters below about 2e-5, such
+  as a failure rate per hour. It was wrong for parameters that are very
+  large next to their standard errors: for a logistic location near 1e6
+  it could be -9.7 instead of -32.3. Its steps now suit the
+  log-likelihood.
 - [`bfgs()`](https://queelius.github.io/compositional.mle/reference/bfgs.md),
   [`lbfgsb()`](https://queelius.github.io/compositional.mle/reference/lbfgsb.md)
   and
@@ -13,6 +89,53 @@
   around a chained solver
   ([\#1](https://github.com/queelius/compositional.mle/issues/1),
   [@M-Colley](https://github.com/M-Colley)).
+- [`lbfgsb()`](https://queelius.github.io/compositional.mle/reference/lbfgsb.md)
+  no longer stops with an error when its search touches a bound.
+- Solvers no longer fail when the maximum is on the edge of the support
+  and the score is numerical.
+- [`grid_search()`](https://queelius.github.io/compositional.mle/reference/grid_search.md)
+  and
+  [`random_search()`](https://queelius.github.io/compositional.mle/reference/random_search.md)
+  no longer report convergence. With `chain(early_stop = )` or
+  [`unless_converged()`](https://queelius.github.io/compositional.mle/reference/unless_converged.md),
+  the best grid point used to be returned as the final estimate. Refit
+  if you used either that way.
+- [`coordinate_ascent()`](https://queelius.github.io/compositional.mle/reference/coordinate_ascent.md)
+  could stop at the wrong place and report convergence when the support
+  was narrow, as for probabilities, or with `line_search = FALSE`. It
+  also could not reach estimates far from zero. Refit in those cases.
+- [`race()`](https://queelius.github.io/compositional.mle/reference/race.md),
+  `%|%` and
+  [`with_restarts()`](https://queelius.github.io/compositional.mle/reference/with_restarts.md)
+  no longer return an estimate that breaks the problem’s constraint.
+  [`lbfgsb()`](https://queelius.github.io/compositional.mle/reference/lbfgsb.md)
+  follows only its own bounds. It now warns and reports no convergence
+  if its estimate breaks the constraint. Refit if you raced
+  [`lbfgsb()`](https://queelius.github.io/compositional.mle/reference/lbfgsb.md)
+  without bounds that match the constraint.
+- `theta_names` and `n_obs` from
+  [`mle_problem()`](https://queelius.github.io/compositional.mle/reference/mle_problem.md)
+  now reach the result, so [`coef()`](https://rdrr.io/r/stats/coef.html)
+  and [`confint()`](https://rdrr.io/r/stats/confint.html) show the names
+  and [`BIC()`](https://rdrr.io/r/stats/AIC.html) works. Code that
+  compares estimates with unnamed numbers may need
+  [`unname()`](https://rdrr.io/r/base/unname.html).
+- [`optimization_path()`](https://queelius.github.io/compositional.mle/reference/optimization_path.md)
+  and [`plot()`](https://rdrr.io/r/graphics/plot.default.html) no longer
+  invent gradient norms for a chain that mixes solvers with and without
+  gradients. The missing ones are `NA`.
+- [`with_subsampling()`](https://queelius.github.io/compositional.mle/reference/with_subsampling.md)
+  is now marked as experimental. It was advertised for mini-batch
+  fitting, which does not work with the solvers in this package. Do not
+  rely on estimates obtained that way.
+- Documentation:
+  [`fisher_scoring()`](https://queelius.github.io/compositional.mle/reference/fisher_scoring.md)
+  is Newton’s method unless you supply a function for the expected
+  information, and its help page now says so. The README example of a
+  global search now finds the global maximum. The ecosystem vignette
+  called `mle_weighted()`, which no longer exists, and its likelihood
+  ratio example gave p = 6e-42 where the answer is 0.57. Its code now
+  runs.
 
 ## compositional.mle 2.0.1
 
@@ -49,7 +172,7 @@ CRAN release: 2026-03-19
 - `is_mle_numerical()` replaced by
   [`is_solver_result()`](https://queelius.github.io/compositional.mle/reference/is_solver_result.md).
 - [`compose()`](https://queelius.github.io/compositional.mle/reference/compose.md)
-  removed from exports — use
+  is now internal, though still exported. Use
   [`chain()`](https://queelius.github.io/compositional.mle/reference/chain.md)
   instead (superset with `early_stop`).
 - [`mle_problem()`](https://queelius.github.io/compositional.mle/reference/mle_problem.md)

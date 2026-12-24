@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -197,8 +197,8 @@ stuck at local optima.</p>
 <span><span class="co">#&gt;   mu1 = 0.08  mu2 = 4.96</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Log-likelihood:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">result_restarts</span><span class="op">$</span><span class="va">loglike</span>, <span class="fl">2</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   Log-likelihood: -215.73</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Best restart:"</span>, <span class="va">result_restarts</span><span class="op">$</span><span class="va">solver_info</span><span class="op">$</span><span class="va">composition</span><span class="op">$</span><span class="va">best_restart</span>, <span class="st">"of"</span>, <span class="va">result_restarts</span><span class="op">$</span><span class="va">solver_info</span><span class="op">$</span><span class="va">composition</span><span class="op">$</span><span class="va">n_restarts</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Best restart: of 20</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Best restart:"</span>, <span class="va">result_restarts</span><span class="op">$</span><span class="va">solver_info</span><span class="op">$</span><span class="va">composition</span><span class="op">$</span><span class="va">winner_index</span>, <span class="st">"of"</span>, <span class="va">result_restarts</span><span class="op">$</span><span class="va">solver_info</span><span class="op">$</span><span class="va">composition</span><span class="op">$</span><span class="va">n_restarts</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   Best restart: 1 of 20</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="strategy-3-racing-solvers">Strategy 3: Racing Solvers<a class="anchor" aria-label="anchor" href="#strategy-3-racing-solvers"></a>
@@ -303,7 +303,7 @@ ascent for local refinement:</p>
 <span>  <span class="st">"Gradient Ascent"</span> <span class="op">=</span> <span class="fu"><a href="../reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span>max_iter <span class="op">=</span> <span class="fl">100</span><span class="op">)</span>,</span>
 <span>  <span class="st">"BFGS"</span> <span class="op">=</span> <span class="fu"><a href="../reference/bfgs.html">bfgs</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="st">"Nelder-Mead"</span> <span class="op">=</span> <span class="fu"><a href="../reference/nelder_mead.html">nelder_mead</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  <span class="st">"SA + GA"</span> <span class="op">=</span> <span class="fu"><a href="../reference/sim_anneal.html">sim_anneal</a></span><span class="op">(</span>max_iter <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op"><a href="../reference/grapes-greater-than-greater-than-grapes.html">%&gt;&gt;%</a></span> <span class="fu"><a href="../reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  <span class="st">"SA + GA"</span> <span class="op">=</span> <span class="fu"><a href="../reference/sim_anneal.html">sim_anneal</a></span><span class="op">(</span>neighbor_sd <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op"><a href="../reference/grapes-greater-than-greater-than-grapes.html">%&gt;&gt;%</a></span> <span class="fu"><a href="../reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="st">"Restarts (5)"</span> <span class="op">=</span> <span class="fu"><a href="../reference/with_restarts.html">with_restarts</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>                                  sampler <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">5</span>, <span class="fl">15</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
@@ -334,11 +334,11 @@ ascent for local refinement:</p>
 <span>    <span class="op">}</span></span>
 <span>  <span class="op">}</span></span>
 <span><span class="op">}</span></span>
-<span><span class="co">#&gt; Warning in optim(par = theta0, fn = fn, method = "Nelder-Mead", control = list(maxit = max_iter, : one-dimensional optimization by Nelder-Mead is unreliable:</span></span>
+<span><span class="co">#&gt; Warning in optim(par = (theta - origin)/unit, fn = function(z) {: one-dimensional optimization by Nelder-Mead is unreliable:</span></span>
 <span><span class="co">#&gt; use "Brent" or optimize() directly</span></span>
-<span><span class="co">#&gt; Warning in optim(par = theta0, fn = fn, method = "Nelder-Mead", control = list(maxit = max_iter, : one-dimensional optimization by Nelder-Mead is unreliable:</span></span>
+<span><span class="co">#&gt; Warning in optim(par = (theta - origin)/unit, fn = function(z) {: one-dimensional optimization by Nelder-Mead is unreliable:</span></span>
 <span><span class="co">#&gt; use "Brent" or optimize() directly</span></span>
-<span><span class="co">#&gt; Warning in optim(par = theta0, fn = fn, method = "Nelder-Mead", control = list(maxit = max_iter, : one-dimensional optimization by Nelder-Mead is unreliable:</span></span>
+<span><span class="co">#&gt; Warning in optim(par = (theta - origin)/unit, fn = function(z) {: one-dimensional optimization by Nelder-Mead is unreliable:</span></span>
 <span><span class="co">#&gt; use "Brent" or optimize() directly</span></span>
 <span></span>
 <span><span class="co"># Summarize results</span></span>
@@ -366,10 +366,15 @@ ascent for local refinement:</p>
 <span><span class="co">#&gt;   Strategy        MeanLogLike BestTheta</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                 <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> Restarts (5)          -<span style="color: #BB0000;">0.58</span>         7</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> BFGS                  -<span style="color: #BB0000;">0.86</span>         7</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> Gradient Ascent       -<span style="color: #BB0000;">0.86</span>         7</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> Nelder-Mead           -<span style="color: #BB0000;">0.86</span>         7</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> SA + GA               -<span style="color: #BB0000;">0.86</span>         7</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> SA + GA               -<span style="color: #BB0000;">0.58</span>         7</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> BFGS                  -<span style="color: #BB0000;">0.86</span>         7</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> Gradient Ascent       -<span style="color: #BB0000;">0.86</span>         7</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> Nelder-Mead           -<span style="color: #BB0000;">0.86</span>         7</span></span></code></pre></div>
+<p>Only the global strategies find the higher mode, at 7, from every
+start. For simulated annealing this depends on <code>neighbor_sd</code>,
+the width of its proposals. The modes here are 5 apart. With the default
+width of 1 it rarely crosses the gap before it cools, and does little
+better than gradient ascent alone.</p>
 </div>
 <div class="section level2">
 <h2 id="best-practices">Best Practices<a class="anchor" aria-label="anchor" href="#best-practices"></a>
@@ -384,8 +389,9 @@ ascent for local refinement:</p>
 <span><span class="co"># If it fails, add restarts</span></span>
 <span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/with_restarts.html">with_restarts</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">10</span>, sampler <span class="op">=</span> <span class="va">my_sampler</span><span class="op">)</span><span class="op">(</span><span class="va">problem</span>, <span class="va">theta0</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># If still failing, try global + local</span></span>
-<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="fu"><a href="../reference/sim_anneal.html">sim_anneal</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="../reference/grapes-greater-than-greater-than-grapes.html">%&gt;&gt;%</a></span> <span class="fu"><a href="../reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="va">problem</span>, <span class="va">theta0</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># If still failing, try global + local, with proposals as wide as the</span></span>
+<span><span class="co"># distance between modes</span></span>
+<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="fu"><a href="../reference/sim_anneal.html">sim_anneal</a></span><span class="op">(</span>neighbor_sd <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op"><a href="../reference/grapes-greater-than-greater-than-grapes.html">%&gt;&gt;%</a></span> <span class="fu"><a href="../reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="va">problem</span>, <span class="va">theta0</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="use-domain-knowledge-for-initialization">2. Use Domain Knowledge for Initialization<a class="anchor" aria-label="anchor" href="#use-domain-knowledge-for-initialization"></a>

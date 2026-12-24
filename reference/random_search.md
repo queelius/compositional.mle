@@ -30,6 +30,13 @@ Unlike grid search, random search scales better to high dimensions. The
 sampler should generate points in a reasonable region; points outside
 the problem's constraint support are skipped.
 
+The best point visited is a place to start from, not a maximum, so the
+result is always reported as not converged.
+[`unless_converged`](https://queelius.github.io/compositional.mle/reference/unless_converged.md)
+and early stopping in
+[`chain`](https://queelius.github.io/compositional.mle/reference/chain.md)
+therefore go on to the next solver.
+
 ## Examples
 
 ``` r

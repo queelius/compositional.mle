@@ -20,7 +20,9 @@ num_iterations(x, ...)
 
 ## Value
 
-Number of iterations, or `NA_integer_` if not available.
+Number of iterations, or `NA_integer_` if not available. For `bfgs`,
+`lbfgsb`, `nelder_mead` and the two searches this is the number of
+function evaluations. For a chain it covers the last solver only.
 
 ## Examples
 

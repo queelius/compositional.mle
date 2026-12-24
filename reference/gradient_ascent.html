@@ -9,7 +9,7 @@ Optionally uses backtracking line search for adaptive step sizes."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,7 +77,9 @@ Optionally uses backtracking line search for adaptive step sizes.</p>
 
 
 <dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
-<dd><p>Convergence tolerance (on parameter change)</p></dd>
+<dd><p>Tolerance. Iteration stops when the parameters change by less than
+this. For the result to count as converged, a Newton step must be predicted to
+raise the log-likelihood by no more than this. See <code><a href="is_converged.html">is_converged</a></code>.</p></dd>
 
 
 <dt id="arg-backtrack-ratio">backtrack_ratio<a class="anchor" aria-label="anchor" href="#arg-backtrack-ratio"></a></dt>
@@ -103,6 +105,9 @@ display progress during optimization. Default is FALSE.</p></dd>
 of log-likelihood). With line search enabled, the step size is adaptively
 chosen to ensure the log-likelihood increases.</p>
 <p>The solver respects constraints defined in the problem via projection.</p>
+<p>With line search, no step is longer than <code>learning_rate</code>. An estimate that is
+far from the start in the units of the parameters, such as a scale of 1e5, may
+not be reached in <code>max_iter</code> steps. The result is then not converged.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

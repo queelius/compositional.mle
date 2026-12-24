@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,7 +76,7 @@ Towell</h4>
 <p><code>compositional.mle</code> is part of an ecosystem of R packages
 that share a single design principle from <em>Structure and
 Interpretation of Computer Programs</em> (SICP):
-<strong>closure</strong>—the result of combining things is itself the
+<strong>closure</strong>. The result of combining things is itself the
 same kind of thing, ready to be combined again.</p>
 <p>This principle appears at three levels:</p>
 <table class="table">
@@ -118,59 +118,81 @@ are available on CRAN.</p>
 first-class functions that compose via operators:</p>
 <ul>
 <li>
-<code>%&gt;&gt;%</code> (sequential chaining) — pipe the result of
+<code>%&gt;&gt;%</code> (sequential chaining): pipe the result of
 one solver into the next</li>
 <li>
-<code>%|%</code> (parallel racing) — run solvers simultaneously,
-keep the best</li>
+<code>%|%</code> (racing): run several solvers, keep the best</li>
 <li>
-<code><a href="../reference/with_restarts.html">with_restarts()</a></code> — retry a solver from multiple starting
+<code><a href="../reference/with_restarts.html">with_restarts()</a></code>: retry a solver from multiple starting
 points</li>
 </ul>
 <p>Because each operator returns a solver, you can compose freely:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/queelius/compositional.mle" class="external-link">compositional.mle</a></span><span class="op">)</span></span>
+<span><span class="co">#&gt; Loading required package: algebraic.mle</span></span>
 <span></span>
 <span><span class="co"># Generate data</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
 <span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">200</span>, mean <span class="op">=</span> <span class="fl">5</span>, sd <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Define the log-likelihood (numDeriv handles derivatives by default)</span></span>
+<span><span class="co"># Define the log-likelihood (derivatives are numerical by default)</span></span>
 <span><span class="va">ll</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">mu</span> <span class="op">&lt;-</span> <span class="va">theta</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>; <span class="va">sigma</span> <span class="op">&lt;-</span> <span class="va">theta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span></span>
-<span>  <span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">y</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">sigma</span><span class="op">)</span> <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">(</span><span class="va">y</span> <span class="op">-</span> <span class="va">mu</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span> <span class="op">/</span> <span class="va">sigma</span><span class="op">^</span><span class="fl">2</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">&lt;=</span> <span class="fl">0</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="op">-</span><span class="cn">Inf</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm</a></span><span class="op">(</span><span class="va">y</span>, mean <span class="op">=</span> <span class="va">theta</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, sd <span class="op">=</span> <span class="va">theta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, log <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">problem</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mle_problem.html">mle_problem</a></span><span class="op">(</span>loglike <span class="op">=</span> <span class="va">ll</span><span class="op">)</span></span>
+<span><span class="va">problem</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mle_problem.html">mle_problem</a></span><span class="op">(</span></span>
+<span>  loglike <span class="op">=</span> <span class="va">ll</span>,</span>
+<span>  constraint <span class="op">=</span> <span class="fu"><a href="../reference/mle_constraint.html">mle_constraint</a></span><span class="op">(</span></span>
+<span>    support <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span><span class="op">)</span> <span class="va">theta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">&gt;</span> <span class="fl">0</span>,</span>
+<span>    project <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="fl">1e-8</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  theta_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mu"</span>, <span class="st">"sigma"</span><span class="op">)</span>,</span>
+<span>  n_obs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">y</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Coarse-to-fine: grid search for a starting region, then L-BFGS-B</span></span>
 <span><span class="va">strategy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grid_search.html">grid_search</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.5</span><span class="op">)</span>, upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">5</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op"><a href="../reference/grapes-greater-than-greater-than-grapes.html">%&gt;&gt;%</a></span></span>
 <span>  <span class="fu"><a href="../reference/lbfgsb.html">lbfgsb</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="cn">Inf</span>, <span class="fl">1e-4</span><span class="op">)</span>, upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">Inf</span>, <span class="cn">Inf</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu">strategy</span><span class="op">(</span><span class="va">problem</span>, theta0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">result</span></span></code></pre></div>
-<pre><code><span><span class="co">#&gt; MLE Solver Result</span></span>
-<span><span class="co">#&gt; -----------------</span></span>
-<span><span class="co">#&gt; Method:     grid -&gt; lbfgsb</span></span>
-<span><span class="co">#&gt; Converged:  TRUE</span></span>
-<span><span class="co">#&gt; Iterations: 10</span></span>
-<span><span class="co">#&gt; Log-likelihood: -424.84</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Estimate:</span></span>
-<span><span class="co">#&gt; [1] 5.0609 1.9498</span></span></code></pre>
+<span><span class="va">result</span></span>
+<span><span class="co">#&gt; Maximum likelihood estimator of type solver_result is normally distributed.</span></span>
+<span><span class="co">#&gt; The estimates of the parameters are given by:</span></span>
+<span><span class="co">#&gt;       mu    sigma </span></span>
+<span><span class="co">#&gt; 4.945031 1.944291 </span></span>
+<span><span class="co">#&gt; The standard error is  0.1374822 0.09721457 .</span></span>
+<span><span class="co">#&gt; The asymptotic 95% confidence interval of the parameters are given by:</span></span>
+<span><span class="co">#&gt;           2.5%    97.5%</span></span>
+<span><span class="co">#&gt; mu    4.675571 5.214491</span></span>
+<span><span class="co">#&gt; sigma 1.753754 2.134828</span></span>
+<span><span class="co">#&gt; The MSE of the individual components in a multivariate estimator is:</span></span>
+<span><span class="co">#&gt;              [,1]         [,2]</span></span>
+<span><span class="co">#&gt; [1,] 1.890134e-02 2.491737e-11</span></span>
+<span><span class="co">#&gt; [2,] 2.491737e-11 9.450672e-03</span></span>
+<span><span class="co">#&gt; The log-likelihood is  -416.7672 .</span></span>
+<span><span class="co">#&gt; The AIC is  837.5344 .</span></span>
+<span><span class="fu"><a href="../reference/is_converged.html">is_converged</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>You can race different approaches and let the best log-likelihood
 win:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">race</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bfgs.html">bfgs</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="../reference/race_operator.html">%|%</a></span> <span class="fu"><a href="../reference/nelder_mead.html">nelder_mead</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="../reference/race_operator.html">%|%</a></span> <span class="fu"><a href="../reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="va">result_race</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/race.html">race</a></span><span class="op">(</span><span class="va">problem</span>, theta0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">racer</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bfgs.html">bfgs</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="../reference/race_operator.html">%|%</a></span> <span class="fu"><a href="../reference/nelder_mead.html">nelder_mead</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="../reference/race_operator.html">%|%</a></span> <span class="fu"><a href="../reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">result_race</span> <span class="op">&lt;-</span> <span class="fu">racer</span><span class="op">(</span><span class="va">problem</span>, theta0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">result_race</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       mu    sigma </span></span>
+<span><span class="co">#&gt; 4.945031 1.944291</span></span></code></pre></div>
 <p>Or combine restarts with chaining:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">robust</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/with_restarts.html">with_restarts</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="../reference/grapes-greater-than-greater-than-grapes.html">%&gt;&gt;%</a></span> <span class="fu"><a href="../reference/bfgs.html">bfgs</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  n <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  sampler <span class="op">=</span> <span class="fu"><a href="../reference/uniform_sampler.html">uniform_sampler</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">10</span>, <span class="fl">0.1</span><span class="op">)</span>, upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">result_robust</span> <span class="op">&lt;-</span> <span class="fu">robust</span><span class="op">(</span><span class="va">problem</span>, theta0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">result_robust</span> <span class="op">&lt;-</span> <span class="fu">robust</span><span class="op">(</span><span class="va">problem</span>, theta0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">result_robust</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       mu    sigma </span></span>
+<span><span class="co">#&gt; 4.945031 1.944291</span></span></code></pre></div>
 <p>See <code><a href="../articles/strategy-design.html">vignette("strategy-design")</a></code> for a thorough treatment
 of solver composition.</p>
 </div>
@@ -179,40 +201,32 @@ of solver composition.</p>
 </h2>
 <p>Every solver returns an <code>mle</code> object (defined by
 <code>algebraic.mle</code>). This is the shared currency of the
-ecosystem—any package that produces or consumes <code>mle</code> objects
-works with every other package.</p>
+ecosystem. Any package that produces or consumes <code>mle</code>
+objects works with every other package.</p>
 <p>The <code>mle</code> class provides a uniform interface:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/queelius/algebraic.mle" class="external-link">algebraic.mle</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Extract estimates and uncertainty</span></span>
 <span><span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>       <span class="co"># parameter estimates (theta-hat)</span></span>
+<span><span class="co">#&gt;       mu    sigma </span></span>
+<span><span class="co">#&gt; 4.945031 1.944291</span></span>
 <span><span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>           <span class="co"># standard errors</span></span>
+<span><span class="co">#&gt; [1] 0.13748216 0.09721457</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>         <span class="co"># variance-covariance matrix</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span><span class="op">)</span>   <span class="co"># log-likelihood at the MLE</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>      <span class="co"># 95% confidence intervals</span></span></code></pre></div>
-<pre><code><span><span class="co">#&gt; params(result)</span></span>
-<span><span class="co">#&gt; [1] 5.0609 1.9498</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; se(result)</span></span>
-<span><span class="co">#&gt; [1] 0.1379 0.0975</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; vcov(result)</span></span>
 <span><span class="co">#&gt;              [,1]         [,2]</span></span>
-<span><span class="co">#&gt; [1,]  0.019009 -0.000007</span></span>
-<span><span class="co">#&gt; [2,] -0.000007  0.009506</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; as.numeric(logLik(result))</span></span>
-<span><span class="co">#&gt; [1] -424.84</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; confint(result)</span></span>
-<span><span class="co">#&gt;          2.5 %   97.5 %</span></span>
-<span><span class="co">#&gt; [1,] 4.7906  5.3312</span></span>
-<span><span class="co">#&gt; [2,] 1.7587  2.1410</span></span></code></pre>
-<p>The key point: <strong>results from any solver have the same
-interface</strong>. Whether you used Newton-Raphson, a grid search, or a
-composed pipeline, <code><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params()</a></code>, <code><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se()</a></code>, and
-<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> work the same way.</p>
+<span><span class="co">#&gt; [1,] 1.890134e-02 2.491737e-11</span></span>
+<span><span class="co">#&gt; [2,] 2.491737e-11 9.450672e-03</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span><span class="op">)</span>   <span class="co"># log-likelihood at the MLE</span></span>
+<span><span class="co">#&gt; [1] -416.7672</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>      <span class="co"># 95% confidence intervals</span></span>
+<span><span class="co">#&gt;           2.5%    97.5%</span></span>
+<span><span class="co">#&gt; mu    4.675571 5.214491</span></span>
+<span><span class="co">#&gt; sigma 1.753754 2.134828</span></span></code></pre></div>
+<p>The key point: <strong>results have the same interface</strong>
+whether you used Newton-Raphson, BFGS, or a composed pipeline. The
+exception is a grid or random search on its own. It finds a starting
+point, not a maximum, so it has no standard errors.</p>
 </div>
 <div class="section level2">
 <h2 id="combining-independent-mles">Combining Independent MLEs<a class="anchor" aria-label="anchor" href="#combining-independent-mles"></a>
@@ -220,10 +234,10 @@ composed pipeline, <code><a href="https://queelius.github.io/algebraic.dist/refe
 <p>Suppose three independent labs each estimate the mean of a
 Normal<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>μ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mu, \sigma)</annotation></semantics></math>
 population from their own data. Each produces an <code>mle</code>
-object. <code>algebraic.mle</code> provides <code>mle_weighted()</code>
-to combine them via <strong>inverse-variance weighting</strong> using
-Fisher information:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+object. <code>algebraic.mle</code> provides <code><a href="https://queelius.github.io/algebraic.mle/reference/combine.html" class="external-link">combine()</a></code> to
+pool them via <strong>inverse-variance weighting</strong> using Fisher
+information:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Three independent datasets from the same population</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
 <span><span class="va">y1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">50</span>,  mean <span class="op">=</span> <span class="fl">10</span>, sd <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
@@ -232,10 +246,13 @@ Fisher information:</p>
 <span></span>
 <span><span class="co"># Fit each independently</span></span>
 <span><span class="va">make_problem</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/mle_problem.html">mle_problem</a></span><span class="op">(</span>loglike <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">mu</span> <span class="op">&lt;-</span> <span class="va">theta</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>; <span class="va">sigma</span> <span class="op">&lt;-</span> <span class="va">theta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span></span>
-<span>    <span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">sigma</span><span class="op">)</span> <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">(</span><span class="va">data</span> <span class="op">-</span> <span class="va">mu</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span> <span class="op">/</span> <span class="va">sigma</span><span class="op">^</span><span class="fl">2</span></span>
-<span>  <span class="op">}</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/mle_problem.html">mle_problem</a></span><span class="op">(</span></span>
+<span>    loglike <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm</a></span><span class="op">(</span><span class="va">data</span>, mean <span class="op">=</span> <span class="va">theta</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, sd <span class="op">=</span> <span class="va">theta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, log <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="op">}</span>,</span>
+<span>    theta_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mu"</span>, <span class="st">"sigma"</span><span class="op">)</span>,</span>
+<span>    n_obs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">solver</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lbfgsb.html">lbfgsb</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="cn">Inf</span>, <span class="fl">1e-4</span><span class="op">)</span>, upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">Inf</span>, <span class="cn">Inf</span><span class="op">)</span><span class="op">)</span></span>
@@ -245,27 +262,26 @@ Fisher information:</p>
 <span><span class="va">fit3</span> <span class="op">&lt;-</span> <span class="fu">solver</span><span class="op">(</span><span class="fu">make_problem</span><span class="op">(</span><span class="va">y3</span><span class="op">)</span>, theta0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Combine: inverse-variance weighting via Fisher information</span></span>
-<span><span class="va">combined</span> <span class="op">&lt;-</span> <span class="fu">mle_weighted</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">fit1</span>, <span class="va">fit2</span>, <span class="va">fit3</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<span><span class="va">combined</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/combine.html" class="external-link">combine</a></span><span class="op">(</span><span class="va">fit1</span>, <span class="va">fit2</span>, <span class="va">fit3</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Individual SEs vs combined</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  Source   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Lab 1 (n=50)"</span>, <span class="st">"Lab 2 (n=100)"</span>, <span class="st">"Lab 3 (n=75)"</span>, <span class="st">"Combined"</span><span class="op">)</span>,</span>
 <span>  Estimate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">fit1</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>,</span>
 <span>               <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">fit3</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">combined</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>  SE       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">fit1</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">fit3</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">combined</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">#&gt;            Source Estimate     SE</span></span>
-<span><span class="co">#&gt; 1  Lab 1 (n=50)   10.207 0.4243</span></span>
-<span><span class="co">#&gt; 2 Lab 2 (n=100)    9.869 0.2998</span></span>
-<span><span class="co">#&gt; 3  Lab 3 (n=75)    9.753 0.3464</span></span>
-<span><span class="co">#&gt; 4      Combined    9.934 0.1995</span></span></code></pre>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;          Source  Estimate        SE</span></span>
+<span><span class="co">#&gt; 1  Lab 1 (n=50) 10.103203 0.3888676</span></span>
+<span><span class="co">#&gt; 2 Lab 2 (n=100)  9.838761 0.2879659</span></span>
+<span><span class="co">#&gt; 3  Lab 3 (n=75) 10.185099 0.3235013</span></span>
+<span><span class="co">#&gt; 4      Combined 10.017952 0.1882190</span></span></code></pre></div>
 <p>The combined estimate has a smaller standard error than any
-individual estimate—this is the power of information pooling. And
-because <code>mle_weighted()</code> returns an <code>mle</code> object,
-you can pass it to any function that accepts MLEs:
-<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se()</a></code>, further weighting, or
-hypothesis testing. <strong>Combining MLEs yields an MLE</strong>
-(closure).</p>
+individual estimate. This is the power of information pooling. And
+because <code><a href="https://queelius.github.io/algebraic.mle/reference/combine.html" class="external-link">combine()</a></code> returns an <code>mle</code> object, you
+can pass it to any function that accepts MLEs: <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>,
+<code><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se()</a></code>, further combining, or hypothesis testing.
+<strong>Combining MLEs yields an MLE</strong> (closure).</p>
 </div>
 <div class="section level2">
 <h2 id="hypothesis-testing-with-hypothesize">Hypothesis Testing with <code>hypothesize</code><a class="anchor" aria-label="anchor" href="#hypothesis-testing-with-hypothesize"></a>
@@ -277,36 +293,38 @@ estimates, <strong>combining tests yields a test</strong>.</p>
 <h3 id="creating-tests-from-mle-results">Creating tests from MLE results<a class="anchor" aria-label="anchor" href="#creating-tests-from-mle-results"></a>
 </h3>
 <p><code><a href="https://queelius.github.io/hypothesize/reference/wald_test.html" class="external-link">wald_test()</a></code> tests whether a single parameter equals a
-hypothesised value. <code><a href="https://queelius.github.io/likelihood.model/reference/lrt.html" class="external-link">lrt()</a></code> compares nested models via the
+hypothesised value. <code><a href="https://queelius.github.io/hypothesize/reference/lrt.html" class="external-link">lrt()</a></code> compares nested models via the
 likelihood ratio:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/queelius/hypothesize" class="external-link">hypothesize</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Wald test: is mu = 10?</span></span>
-<span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/hypothesize/reference/wald_test.html" class="external-link">wald_test</a></span><span class="op">(</span>estimate <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">combined</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>,</span>
+<span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/hypothesize/reference/wald_test.html" class="external-link">wald_test</a></span><span class="op">(</span>estimate <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">combined</span><span class="op">)</span><span class="op">[[</span><span class="st">"mu"</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>               se <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">combined</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>,</span>
 <span>               null_value <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
-<span><span class="va">w</span></span></code></pre></div>
-<pre><code><span><span class="co">#&gt; Hypothesis test ( wald_test )</span></span>
+<span><span class="va">w</span></span>
+<span><span class="co">#&gt; Hypothesis test (wald_test)</span></span>
 <span><span class="co">#&gt; -----------------------------</span></span>
-<span><span class="co">#&gt; Test statistic: 0.1094</span></span>
-<span><span class="co">#&gt; P-value:       0.7409</span></span>
+<span><span class="co">#&gt; Test statistic: 0.00909744325621388</span></span>
+<span><span class="co">#&gt; P-value: 0.924012589729605</span></span>
 <span><span class="co">#&gt; Degrees of freedom: 1</span></span>
-<span><span class="co">#&gt; Significant at 5% level: FALSE</span></span></code></pre>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt; Significant at 5% level: FALSE</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Likelihood ratio test: does sigma differ from 3?</span></span>
-<span><span class="co"># Compare full model (mu, sigma free) vs restricted (mu free, sigma = 3)</span></span>
+<span><span class="co"># Compare full model (mu, sigma free) vs restricted (mu free, sigma = 3).</span></span>
+<span><span class="co"># The best mu is the sample mean in both. Both log-likelihoods must keep the</span></span>
+<span><span class="co"># same constants, so both use dnorm(log = TRUE).</span></span>
 <span><span class="va">ll_full</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span><span class="op">)</span>  <span class="co"># full model log-likelihood</span></span>
-<span><span class="va">ll_null</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm</a></span><span class="op">(</span><span class="va">y2</span>, mean <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, sd <span class="op">=</span> <span class="fl">3</span>, log <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">ll_null</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm</a></span><span class="op">(</span><span class="va">y2</span>, mean <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span><span class="op">[[</span><span class="st">"mu"</span><span class="op">]</span><span class="op">]</span>, sd <span class="op">=</span> <span class="fl">3</span>, log <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">lr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/hypothesize/reference/lrt.html" class="external-link">lrt</a></span><span class="op">(</span>null_loglik <span class="op">=</span> <span class="va">ll_null</span>, alt_loglik <span class="op">=</span> <span class="va">ll_full</span>, dof <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">lr</span></span></code></pre></div>
-<pre><code><span><span class="co">#&gt; Hypothesis test ( likelihood_ratio_test )</span></span>
-<span><span class="co">#&gt; ------------------------------------------</span></span>
-<span><span class="co">#&gt; Test statistic: 0.2851</span></span>
-<span><span class="co">#&gt; P-value:       0.5934</span></span>
+<span><span class="va">lr</span></span>
+<span><span class="co">#&gt; Hypothesis test (likelihood_ratio_test)</span></span>
+<span><span class="co">#&gt; -----------------------------</span></span>
+<span><span class="co">#&gt; Test statistic: 0.32624145877611</span></span>
+<span><span class="co">#&gt; P-value: 0.567880679920352</span></span>
 <span><span class="co">#&gt; Degrees of freedom: 1</span></span>
-<span><span class="co">#&gt; Significant at 5% level: FALSE</span></span></code></pre>
+<span><span class="co">#&gt; Significant at 5% level: FALSE</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="combining-independent-tests">Combining independent tests<a class="anchor" aria-label="anchor" href="#combining-independent-tests"></a>
@@ -314,27 +332,30 @@ likelihood ratio:</p>
 <p>When you have independent tests (e.g., each lab tests
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mi>μ</mi><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">H_0: \mu = 10</annotation></semantics></math>),
 <code><a href="https://queelius.github.io/hypothesize/reference/fisher_combine.html" class="external-link">fisher_combine()</a></code> merges them using Fisher’s method:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Each lab tests H0: mu = 10</span></span>
-<span><span class="va">w1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/hypothesize/reference/wald_test.html" class="external-link">wald_test</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">fit1</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">fit1</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, null_value <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
-<span><span class="va">w2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/hypothesize/reference/wald_test.html" class="external-link">wald_test</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, null_value <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
-<span><span class="va">w3</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/hypothesize/reference/wald_test.html" class="external-link">wald_test</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">fit3</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">fit3</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, null_value <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="va">w1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/hypothesize/reference/wald_test.html" class="external-link">wald_test</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">fit1</span><span class="op">)</span><span class="op">[[</span><span class="st">"mu"</span><span class="op">]</span><span class="op">]</span>, <span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">fit1</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, null_value <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="va">w2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/hypothesize/reference/wald_test.html" class="external-link">wald_test</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span><span class="op">[[</span><span class="st">"mu"</span><span class="op">]</span><span class="op">]</span>, <span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, null_value <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="va">w3</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/hypothesize/reference/wald_test.html" class="external-link">wald_test</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">fit3</span><span class="op">)</span><span class="op">[[</span><span class="st">"mu"</span><span class="op">]</span><span class="op">]</span>, <span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">fit3</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, null_value <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Combine independent tests</span></span>
 <span><span class="va">combined_test</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/hypothesize/reference/fisher_combine.html" class="external-link">fisher_combine</a></span><span class="op">(</span><span class="va">w1</span>, <span class="va">w2</span>, <span class="va">w3</span><span class="op">)</span></span>
-<span><span class="va">combined_test</span></span></code></pre></div>
-<pre><code><span><span class="co">#&gt; Hypothesis test ( fisher_combined_test )</span></span>
-<span><span class="co">#&gt; -----------------------------------------</span></span>
-<span><span class="co">#&gt; Test statistic: 3.4287</span></span>
-<span><span class="co">#&gt; P-value:       0.7534</span></span>
+<span><span class="va">combined_test</span></span>
+<span><span class="co">#&gt; Hypothesis test (fisher_combined_test)</span></span>
+<span><span class="co">#&gt; -----------------------------</span></span>
+<span><span class="co">#&gt; Test statistic: 2.70865427823108</span></span>
+<span><span class="co">#&gt; P-value: 0.844424026232523</span></span>
 <span><span class="co">#&gt; Degrees of freedom: 6</span></span>
-<span><span class="co">#&gt; Significant at 5% level: FALSE</span></span></code></pre>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt; Significant at 5% level: FALSE</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Multiple testing correction</span></span>
-<span><span class="va">adjusted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/hypothesize/reference/adjust_pval.html" class="external-link">adjust_pval</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">w1</span>, <span class="va">w2</span>, <span class="va">w3</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"BH"</span><span class="op">)</span></span></code></pre></div>
-<p>The combined test is itself a <code>hypothesis_test</code> object—you
-can extract <code><a href="https://queelius.github.io/hypothesize/reference/pval.html" class="external-link">pval()</a></code>, check <code><a href="https://queelius.github.io/hypothesize/reference/is_significant_at.html" class="external-link">is_significant_at()</a></code>,
-or combine it further. This is the closure property at work.</p>
+<span><span class="va">adjusted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/hypothesize/reference/adjust_pval.html" class="external-link">adjust_pval</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">w1</span>, <span class="va">w2</span>, <span class="va">w3</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"BH"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">adjusted</span>, <span class="va">pval</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0.7907059 0.7907059 0.7907059</span></span></code></pre></div>
+<p>The combined test is itself a <code>hypothesis_test</code> object.
+You can extract <code><a href="https://queelius.github.io/hypothesize/reference/pval.html" class="external-link">pval()</a></code>, check
+<code><a href="https://queelius.github.io/hypothesize/reference/is_significant_at.html" class="external-link">is_significant_at()</a></code>, or combine it further. This is the
+closure property at work.</p>
 </div>
 <div class="section level3">
 <h3 id="the-testing-interface">The testing interface<a class="anchor" aria-label="anchor" href="#the-testing-interface"></a>
@@ -342,12 +363,18 @@ or combine it further. This is the closure property at work.</p>
 <p>All <code>hypothesis_test</code> objects share a uniform interface,
 mirroring how all <code>mle</code> objects share <code><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params()</a></code> /
 <code><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se()</a></code>:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://queelius.github.io/hypothesize/reference/pval.html" class="external-link">pval</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span>                    <span class="co"># extract p-value</span></span>
+<span><span class="co">#&gt; [1] 0.9240126</span></span>
 <span><span class="fu"><a href="https://queelius.github.io/hypothesize/reference/test_stat.html" class="external-link">test_stat</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span>               <span class="co"># extract test statistic</span></span>
+<span><span class="co">#&gt; [1] 0.009097443</span></span>
 <span><span class="fu"><a href="https://queelius.github.io/hypothesize/reference/dof.html" class="external-link">dof</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span>                     <span class="co"># degrees of freedom</span></span>
+<span><span class="co">#&gt; [1] 1</span></span>
 <span><span class="fu"><a href="https://queelius.github.io/hypothesize/reference/is_significant_at.html" class="external-link">is_significant_at</a></span><span class="op">(</span><span class="va">w</span>, <span class="fl">0.05</span><span class="op">)</span> <span class="co"># check significance at alpha = 0.05</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span>                 <span class="co"># confidence interval (for Wald tests)</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] FALSE</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span>                 <span class="co"># confidence interval (for Wald tests)</span></span>
+<span><span class="co">#&gt;    lower    upper </span></span>
+<span><span class="co">#&gt;  9.64905 10.38685</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -355,8 +382,8 @@ mirroring how all <code>mle</code> objects share <code><a href="https://queelius
 </h2>
 <p>Derivatives are pluggable in <code><a href="../reference/mle_problem.html">mle_problem()</a></code>. The solver
 never knows (or cares) where they come from:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Strategy 1: numDeriv (default) --- zero effort</span></span>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Strategy 1: numerical (default), zero effort</span></span>
 <span><span class="va">p1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mle_problem.html">mle_problem</a></span><span class="op">(</span>loglike <span class="op">=</span> <span class="va">ll</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Strategy 2: hand-coded analytic derivatives</span></span>
@@ -397,11 +424,9 @@ never knows (or cares) where they come from:</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td>Numerical (<code>numDeriv</code>)</td>
-<td>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">O(h^2)</annotation></semantics></math>
-truncation error</td>
-<td>None (default)</td>
+<td>Numerical (default)</td>
+<td>Approximate, by finite differences</td>
+<td>None</td>
 <td>Slow (extra evaluations)</td>
 </tr>
 <tr class="even">
@@ -437,8 +462,7 @@ accuracy or performance. For derivative-free problems, use
 <tbody>
 <tr class="odd">
 <td>Quick prototyping</td>
-<td>
-<code>numDeriv</code> (default)</td>
+<td>Numerical (default)</td>
 <td>Zero effort, just write the log-likelihood</td>
 </tr>
 <tr class="even">
@@ -462,7 +486,7 @@ accuracy or performance. For derivative-free problems, use
 <div class="section level2">
 <h2 id="the-likelihood-model-bridge">The <code>likelihood.model</code> Bridge<a class="anchor" aria-label="anchor" href="#the-likelihood-model-bridge"></a>
 </h2>
-<p>The <a href="https://github.com/queelius/likelihood.model" class="external-link"><code>likelihood.model</code></a>
+<p>The <a href="https://CRAN.R-project.org/package=likelihood.model" class="external-link"><code>likelihood.model</code></a>
 package provides a Fisherian likelihood framework with generics
 (<code>loglik</code>, <code>score</code>, <code>hess_loglik</code>,
 <code>fim</code>) and contribution-based models for heterogeneous
@@ -471,71 +495,75 @@ observation types.</p>
 <code>likelihood_model</code> object and your data directly to
 <code><a href="../reference/mle_problem.html">mle_problem()</a></code>, and it will auto-extract the loglik, score,
 and Fisher information functions:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/queelius/likelihood.model" class="external-link">likelihood.model</a></span><span class="op">)</span></span>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Exponential lifetimes, right-censored at 4</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">lifetime</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Exponential.html" class="external-link">rexp</a></span><span class="op">(</span><span class="fl">80</span>, rate <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span></span>
+<span><span class="va">censored</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  t <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">lifetime</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>  status <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">lifetime</span> <span class="op">&lt;=</span> <span class="fl">4</span>, <span class="st">"exact"</span>, <span class="st">"right"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu">likelihood.model</span><span class="fu">::</span><span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/exponential_lifetime.html" class="external-link">exponential_lifetime</a></span><span class="op">(</span><span class="st">"t"</span>, censor_col <span class="op">=</span> <span class="st">"status"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># model is a likelihood_model object from likelihood.model</span></span>
-<span><span class="va">problem</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mle_problem.html">mle_problem</a></span><span class="op">(</span><span class="va">model</span>, data <span class="op">=</span> <span class="va">my_data</span><span class="op">)</span></span>
+<span><span class="co"># Solve with any strategy</span></span>
+<span><span class="va">exp_problem</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mle_problem.html">mle_problem</a></span><span class="op">(</span><span class="va">model</span>, data <span class="op">=</span> <span class="va">censored</span><span class="op">)</span></span>
+<span><span class="va">exp_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newton_raphson.html">newton_raphson</a></span><span class="op">(</span><span class="op">)</span><span class="op">(</span><span class="va">exp_problem</span>, theta0 <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">exp_fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    lambda </span></span>
+<span><span class="co">#&gt; 0.3841626</span></span>
 <span></span>
-<span><span class="co"># Now solve with any composed strategy</span></span>
-<span><span class="va">solver</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lbfgsb.html">lbfgsb</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="cn">Inf</span>, <span class="fl">1e-4</span><span class="op">)</span>, upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">Inf</span>, <span class="cn">Inf</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu">solver</span><span class="op">(</span><span class="va">problem</span>, theta0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># The closed form: failures divided by total time</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">censored</span><span class="op">$</span><span class="va">status</span> <span class="op">==</span> <span class="st">"exact"</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">censored</span><span class="op">$</span><span class="va">t</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0.3841626</span></span></code></pre></div>
 <p>This means any model in the <code>likelihood.model</code> ecosystem
 can immediately be optimized with the full suite of
-<code>compositional.mle</code> strategies—no glue code required.</p>
+<code>compositional.mle</code> strategies, with no glue code
+required.</p>
 </div>
 <div class="section level2">
 <h2 id="the-ecosystem-at-a-glance">The Ecosystem at a Glance<a class="anchor" aria-label="anchor" href="#the-ecosystem-at-a-glance"></a>
 </h2>
 <p>The packages form a pipeline: <strong>define</strong> a model,
 <strong>solve</strong> for the MLE, <strong>combine</strong> estimates,
-and <strong>test</strong> hypotheses—with closure at every level.</p>
+and <strong>test</strong> hypotheses, with closure at every level.</p>
 <table class="table">
 <colgroup>
-<col width="37%">
-<col width="25%">
-<col width="37%">
+<col width="50%">
+<col width="50%">
 </colgroup>
 <thead><tr class="header">
 <th>Package</th>
-<th>CRAN</th>
 <th>Purpose</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td><a href="https://CRAN.R-project.org/package=algebraic.mle" class="external-link"><code>algebraic.mle</code></a></td>
-<td>Yes</td>
 <td>MLE algebra: <code><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params()</a></code>, <code><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se()</a></code>,
-<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code>mle_weighted()</code>
+<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://queelius.github.io/algebraic.mle/reference/combine.html" class="external-link">combine()</a></code>
 </td>
 </tr>
 <tr class="even">
 <td><a href="https://CRAN.R-project.org/package=algebraic.dist" class="external-link"><code>algebraic.dist</code></a></td>
-<td>Yes</td>
 <td>Distribution algebra: convolution, mixture, truncation</td>
 </tr>
 <tr class="odd">
-<td><a href="https://github.com/queelius/compositional.mle" class="external-link"><code>compositional.mle</code></a></td>
-<td>—</td>
+<td><a href="https://CRAN.R-project.org/package=compositional.mle" class="external-link"><code>compositional.mle</code></a></td>
 <td>Solver composition: <code>%&gt;&gt;%</code>, <code>%|%</code>,
 <code><a href="../reference/with_restarts.html">with_restarts()</a></code>
 </td>
 </tr>
 <tr class="even">
 <td><a href="https://CRAN.R-project.org/package=hypothesize" class="external-link"><code>hypothesize</code></a></td>
-<td>Yes</td>
-<td>Test composition: <code><a href="https://queelius.github.io/hypothesize/reference/wald_test.html" class="external-link">wald_test()</a></code>, <code><a href="https://queelius.github.io/likelihood.model/reference/lrt.html" class="external-link">lrt()</a></code>,
+<td>Test composition: <code><a href="https://queelius.github.io/hypothesize/reference/wald_test.html" class="external-link">wald_test()</a></code>, <code><a href="https://queelius.github.io/hypothesize/reference/lrt.html" class="external-link">lrt()</a></code>,
 <code><a href="https://queelius.github.io/hypothesize/reference/fisher_combine.html" class="external-link">fisher_combine()</a></code>
 </td>
 </tr>
 <tr class="odd">
-<td><a href="https://github.com/queelius/flexhaz" class="external-link"><code>flexhaz</code></a></td>
-<td>—</td>
+<td><a href="https://CRAN.R-project.org/package=flexhaz" class="external-link"><code>flexhaz</code></a></td>
 <td>Distributions via arbitrary hazard functions</td>
 </tr>
 <tr class="even">
-<td><a href="https://github.com/queelius/likelihood.model" class="external-link"><code>likelihood.model</code></a></td>
-<td>—</td>
+<td><a href="https://CRAN.R-project.org/package=likelihood.model" class="external-link"><code>likelihood.model</code></a></td>
 <td>Fisherian likelihood framework; bridge via
 <code>mle_problem(model, data)</code>
 </td>
@@ -550,16 +578,16 @@ to <code><a href="../reference/mle_problem.html">mle_problem()</a></code>
 </li>
 <li>
 <strong>Solve</strong> with a composed solver strategy from
-<code>compositional.mle</code> — get an <code>mle</code> object</li>
+<code>compositional.mle</code> to get an <code>mle</code> object</li>
 <li>
 <strong>Combine</strong> independent estimates with
-<code>mle_weighted()</code> from <code>algebraic.mle</code> — get a
-(better) <code>mle</code> object</li>
+<code><a href="https://queelius.github.io/algebraic.mle/reference/combine.html" class="external-link">combine()</a></code> from <code>algebraic.mle</code> to get a (better)
+<code>mle</code> object</li>
 <li>
-<strong>Test</strong> hypotheses with <code>hypothesize</code> — get
-a <code>hypothesis_test</code> object</li>
+<strong>Test</strong> hypotheses with <code>hypothesize</code> to
+get a <code>hypothesis_test</code> object</li>
 <li>
-<strong>Combine</strong> tests with <code><a href="https://queelius.github.io/hypothesize/reference/fisher_combine.html" class="external-link">fisher_combine()</a></code> —
+<strong>Combine</strong> tests with <code><a href="https://queelius.github.io/hypothesize/reference/fisher_combine.html" class="external-link">fisher_combine()</a></code> to
 get a (stronger) <code>hypothesis_test</code> object</li>
 </ol>
 <p>At every step, the result is the same type as the input. That is the

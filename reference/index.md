@@ -78,7 +78,7 @@ Starting point generators for restarts
 Transform log-likelihood functions
 
 - [`with_subsampling()`](https://queelius.github.io/compositional.mle/reference/with_subsampling.md)
-  : Create stochastic log-likelihood with subsampling
+  : Create stochastic log-likelihood with subsampling (experimental)
 - [`with_penalty()`](https://queelius.github.io/compositional.mle/reference/with_penalty.md)
   : Add penalty term to log-likelihood
 - [`penalty_l1()`](https://queelius.github.io/compositional.mle/reference/penalty_l1.md)

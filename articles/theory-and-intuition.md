@@ -81,8 +81,8 @@ legend("topright", "MLE", pch = 19, col = "red")
 
 ![](theory-and-intuition_files/figure-html/normal-likelihood-1.png)
 
-The MLE is the point on this surface with the highest value (deepest red
-in the contour plot).
+The MLE is the point on this surface with the highest value (marked in
+red in the contour plot).
 
 ## The Score Function
 
@@ -208,7 +208,7 @@ cat("Final estimate:", round(result$theta.hat, 4), "\n")
 cat("Iterations:", result$solver_info$iterations, "\n")
 #> Iterations: 19
 cat("Converged:", result$converged, "\n")
-#> Converged: FALSE
+#> Converged: TRUE
 ```
 
 ## The Fisher Information Matrix
@@ -292,10 +292,10 @@ result_ga <- gradient_ascent(max_iter = 100)(problem, theta0 = c(1, 0.8))
 # Run Newton-Raphson
 result_nr <- newton_raphson(max_iter = 100)(problem_with_fisher, theta0 = c(1, 0.8))
 
-cat("Gradient Ascent: ", result_ga$iterations, "iterations\n")
-#> Gradient Ascent:  iterations
-cat("Newton-Raphson:  ", result_nr$iterations, "iterations\n")
-#> Newton-Raphson:   iterations
+cat("Gradient Ascent: ", num_iterations(result_ga), "iterations\n")
+#> Gradient Ascent:  19 iterations
+cat("Newton-Raphson:  ", num_iterations(result_nr), "iterations\n")
+#> Newton-Raphson:   7 iterations
 ```
 
 Newton-Raphson typically converges much faster, especially near the

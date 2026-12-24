@@ -33,7 +33,10 @@ gradient_ascent(
 
 - tol:
 
-  Convergence tolerance (on parameter change)
+  Tolerance. Iteration stops when the parameters change by less than
+  this. For the result to count as converged, a Newton step must be
+  predicted to raise the log-likelihood by no more than this. See
+  [`is_converged`](https://queelius.github.io/compositional.mle/reference/is_converged.md).
 
 - backtrack_ratio:
 
@@ -59,6 +62,11 @@ Gradient ascent iteratively moves in the direction of the score
 adaptively chosen to ensure the log-likelihood increases.
 
 The solver respects constraints defined in the problem via projection.
+
+With line search, no step is longer than `learning_rate`. An estimate
+that is far from the start in the units of the parameters, such as a
+scale of 1e5, may not be reached in `max_iter` steps. The result is then
+not converged.
 
 ## See also
 

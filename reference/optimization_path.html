@@ -9,7 +9,7 @@ custom analysis and plotting (e.g., with ggplot2)."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -68,7 +68,8 @@ custom analysis and plotting (e.g., with ggplot2).</p>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame with columns:</p><ul><li><p><code>iteration</code>: Iteration number</p></li>
 <li><p><code>loglike</code>: Log-likelihood value (if traced)</p></li>
-<li><p><code>grad_norm</code>: Gradient norm (if traced)</p></li>
+<li><p><code>grad_norm</code>: Gradient norm (if traced), <code>NA</code> for stages
+      of a chain whose solver uses no gradients</p></li>
 <li><p><code>time</code>: Elapsed time in seconds (if traced)</p></li>
 <li><p><code>theta_1</code>, <code>theta_2</code>, ...: Parameter values (if path traced)</p></li>
 </ul></div>

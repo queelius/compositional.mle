@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,7 +63,9 @@
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Number of iterations, or <code>NA_integer_</code> if not available.</p>
+    <p>Number of iterations, or <code>NA_integer_</code> if not available. For
+  <code>bfgs</code>, <code>lbfgsb</code>, <code>nelder_mead</code> and the two searches this is the
+  number of function evaluations. For a chain it covers the last solver only.</p>
     </div>
 
     <div class="section level2">

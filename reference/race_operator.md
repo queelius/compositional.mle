@@ -2,7 +2,8 @@
 
 Runs multiple solvers and returns the best result (highest
 log-likelihood). Useful when unsure which method will work best for a
-given problem.
+given problem. Solvers that fail, or whose estimate breaks the problem's
+constraint, lose.
 
 ## Usage
 

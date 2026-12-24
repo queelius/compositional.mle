@@ -11,9 +11,10 @@ operators: sequential chaining (`%>>%`), parallel racing (`%|%`), and
 random restarts (`with_restarts`). The design follows SICP principles
 where combining solvers yields a solver (closure property).
 
-Key dependencies: `algebraic.mle` (\>= 2.0.0) provides the base `mle`
-class for results. `likelihood.model` (optional, in Suggests) enables
-direct bridge via `mle_problem(model, data)`.
+Key dependencies: `algebraic.mle` (\>= 2.1.0) provides the base `mle`
+class for results and `numerical_fim()`, the numerical information
+matrix. `likelihood.model` (optional, in Suggests) enables direct bridge
+via `mle_problem(model, data)`.
 
 ## Development Commands
 
@@ -64,8 +65,9 @@ strategy <- gradient_ascent() %|% bfgs() %|% nelder_mead()
 # Multiple random restarts
 strategy <- with_restarts(gradient_ascent(), n = 20, sampler = uniform_sampler(lower, upper))
 
-# Sequential composition with early stopping (replaces removed compose())
-strategy <- chain(gradient_ascent(), newton_raphson(), early_stop = TRUE)
+# Sequential composition with early stopping. compose() is an older version
+# without early_stop. It is still exported, but marked internal.
+strategy <- chain(gradient_ascent(), newton_raphson(), early_stop = is_converged)
 ```
 
 ### Key Abstractions
@@ -76,6 +78,7 @@ strategy <- chain(gradient_ascent(), newton_raphson(), early_stop = TRUE)
 | `R/compose.R` | Composition operators: `%>>%`, `%|%`, [`chain()`](https://queelius.github.io/compositional.mle/reference/chain.md), [`race()`](https://queelius.github.io/compositional.mle/reference/race.md), [`with_restarts()`](https://queelius.github.io/compositional.mle/reference/with_restarts.md), [`unless_converged()`](https://queelius.github.io/compositional.mle/reference/unless_converged.md) |
 | `R/trace.R` | [`mle_trace()`](https://queelius.github.io/compositional.mle/reference/mle_trace.md) - configurable iteration tracing |
 | `R/config.R` | [`mle_constraint()`](https://queelius.github.io/compositional.mle/reference/mle_constraint.md) - type-safe constraint objects |
+| `R/convergence.R` | `.at_maximum()` - the one rule behind `converged` in every local solver |
 
 ### Solver Factories
 
@@ -94,14 +97,18 @@ strategy <- chain(gradient_ascent(), newton_raphson(), early_stop = TRUE)
 All solvers return `solver_result` objects (class vector:
 `c("solver_result", "mle_fit_numerical", "mle_fit")`) with: -
 `$theta.hat` - MLE estimate - `$loglike` - log-likelihood at MLE -
-`$converged` - convergence flag - `$solver_info` - nested list
-containing all solver metadata: - `$solver_info$name` - solver name
-(e.g., `"gradient_ascent"`, `"bfgs"`) - `$solver_info$iterations` -
-iteration count - `$solver_info$trace_data` - optimization trace (if
-tracing enabled) - `$solver_info$diagnostics` - solver-specific
-diagnostics (e.g., `$final_temp` for `sim_anneal`) -
-`$solver_info$composition` - composition metadata (e.g., `$strategy`,
-`$chain`, `$best_restart`, `$n_restarts`)
+`$converged` - convergence flag. Every local solver sets it with
+`.at_maximum()`. New solvers should too. The meaning is in
+[`?is_converged`](https://queelius.github.io/compositional.mle/reference/is_converged.md).
+Grid and random search never report convergence - `$solver_info` -
+nested list containing all solver metadata: - `$solver_info$name` -
+solver name (e.g., `"gradient_ascent"`, `"bfgs"`) -
+`$solver_info$iterations` - iteration count -
+`$solver_info$trace_data` - optimization trace (if tracing enabled) -
+`$solver_info$diagnostics` - solver-specific diagnostics (e.g.,
+`$final_temp` for `sim_anneal`) - `$solver_info$composition` -
+composition metadata (e.g., `$strategy`, `$chain`, `$winner_index`,
+`$n_restarts`)
 
 Use
 [`is_solver_result()`](https://queelius.github.io/compositional.mle/reference/is_solver_result.md)

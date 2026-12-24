@@ -25,7 +25,8 @@ coordinate_ascent(
 
 - tol:
 
-  Convergence tolerance on log-likelihood change
+  Convergence tolerance on log-likelihood change, and on the step size
+  in non-line-search mode
 
 - line_search:
 
@@ -33,7 +34,8 @@ coordinate_ascent(
 
 - learning_rate:
 
-  Step size for non-line-search mode (default 0.1)
+  First step size for non-line-search mode (default 0.1). The step for a
+  coordinate is halved whenever it does not help.
 
 - cycle_order:
 
@@ -51,8 +53,11 @@ A solver function with signature (problem, theta0, trace) -\> mle_result
 ## Details
 
 Each cycle consists of optimizing each coordinate in turn using a simple
-golden section search. The algorithm converges when the log-likelihood
-improvement in a full cycle is less than `tol`.
+golden section search. The search ends when a full cycle improves the
+log-likelihood by less than `tol`. With strongly correlated parameters
+that can happen short of the maximum. The result counts as converged
+only if the estimate also passes the checks in
+[`is_converged`](https://queelius.github.io/compositional.mle/reference/is_converged.md).
 
 Coordinate ascent can be effective when:
 

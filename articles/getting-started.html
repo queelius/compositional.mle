@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,7 +94,7 @@ solver</li>
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"queelius/compositional.mle"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"compositional.mle"</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/queelius/compositional.mle" class="external-link">compositional.mle</a></span><span class="op">)</span></span>
 <span><span class="co">#&gt; Loading required package: algebraic.mle</span></span></code></pre></div>
@@ -157,12 +157,16 @@ estimating from <strong>how</strong> you estimate it:</p>
 <span><span class="va">result2</span> <span class="op">&lt;-</span> <span class="fu">solver2</span><span class="op">(</span><span class="va">problem</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">result3</span> <span class="op">&lt;-</span> <span class="fu">solver3</span><span class="op">(</span><span class="va">problem</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Gradient ascent:"</span>, <span class="va">result1</span><span class="op">$</span><span class="va">theta.hat</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Gradient ascent: 5.180812 1.816481</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Newton-Raphson:"</span>, <span class="va">result2</span><span class="op">$</span><span class="va">theta.hat</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Newton-Raphson: 0 1</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"BFGS:"</span>, <span class="va">result3</span><span class="op">$</span><span class="va">theta.hat</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; BFGS: 100.7711 567.4039</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Gradient ascent:"</span>, <span class="va">result1</span><span class="op">$</span><span class="va">theta.hat</span>, <span class="st">" converged:"</span>, <span class="fu"><a href="../reference/is_converged.html">is_converged</a></span><span class="op">(</span><span class="va">result1</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Gradient ascent: 5.180812 1.816481  converged: TRUE</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Newton-Raphson:"</span>, <span class="va">result2</span><span class="op">$</span><span class="va">theta.hat</span>, <span class="st">" converged:"</span>, <span class="fu"><a href="../reference/is_converged.html">is_converged</a></span><span class="op">(</span><span class="va">result2</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Newton-Raphson: 5.180812 1.816481  converged: TRUE</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"BFGS:"</span>, <span class="va">result3</span><span class="op">$</span><span class="va">theta.hat</span>, <span class="st">" converged:"</span>, <span class="fu"><a href="../reference/is_converged.html">is_converged</a></span><span class="op">(</span><span class="va">result3</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; BFGS: 100.7711 567.4039  converged: FALSE</span></span></code></pre></div>
+<p>Always look at <code><a href="../reference/is_converged.html">is_converged()</a></code>. Here BFGS fails and says
+so. The start is far from the data, so its first step is huge and lands
+where the log-likelihood is almost flat. A better start solves this, and
+the next section shows how to chain solvers so that one supplies it.</p>
 </div>
 <div class="section level2">
 <h2 id="composing-solvers">Composing Solvers<a class="anchor" aria-label="anchor" href="#composing-solvers"></a>
@@ -172,13 +176,13 @@ estimating from <strong>how</strong> you estimate it:</p>
 </h3>
 <p>Chain solvers for coarse-to-fine optimization:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Grid search finds a good region, then gradient ascent refines</span></span>
+<code class="sourceCode R"><span><span class="co"># Grid search finds a good region, then BFGS refines</span></span>
 <span><span class="va">strategy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grid_search.html">grid_search</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">10</span>, <span class="fl">0.5</span><span class="op">)</span>, upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">5</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op"><a href="../reference/grapes-greater-than-greater-than-grapes.html">%&gt;&gt;%</a></span></span>
-<span>  <span class="fu"><a href="../reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span>max_iter <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/bfgs.html">bfgs</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu">strategy</span><span class="op">(</span><span class="va">problem</span>, theta0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Result:"</span>, <span class="va">result</span><span class="op">$</span><span class="va">theta.hat</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Result: 5.180812 1.816481</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Result:"</span>, <span class="va">result</span><span class="op">$</span><span class="va">theta.hat</span>, <span class="st">" converged:"</span>, <span class="fu"><a href="../reference/is_converged.html">is_converged</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Result: 5.180812 1.816452  converged: TRUE</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="three-stage-refinement">Three-Stage Refinement<a class="anchor" aria-label="anchor" href="#three-stage-refinement"></a>
@@ -193,7 +197,7 @@ estimating from <strong>how</strong> you estimate it:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Result:"</span>, <span class="va">result</span><span class="op">$</span><span class="va">theta.hat</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Result: 5.180812 1.816481</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Converged:"</span>, <span class="va">result</span><span class="op">$</span><span class="va">converged</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Converged: FALSE</span></span></code></pre></div>
+<span><span class="co">#&gt; Converged: TRUE</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="parallel-racing">Parallel Racing (<code>%|%</code>)<a class="anchor" aria-label="anchor" href="#parallel-racing"></a>
@@ -221,8 +225,8 @@ estimating from <strong>how</strong> you estimate it:</p>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu">strategy</span><span class="op">(</span><span class="va">problem</span>, theta0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Best restart:"</span>, <span class="va">result</span><span class="op">$</span><span class="va">solver_info</span><span class="op">$</span><span class="va">composition</span><span class="op">$</span><span class="va">best_restart</span>, <span class="st">"of"</span>, <span class="va">result</span><span class="op">$</span><span class="va">solver_info</span><span class="op">$</span><span class="va">composition</span><span class="op">$</span><span class="va">n_restarts</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Best restart: of 10</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Best restart:"</span>, <span class="va">result</span><span class="op">$</span><span class="va">solver_info</span><span class="op">$</span><span class="va">composition</span><span class="op">$</span><span class="va">winner_index</span>, <span class="st">"of"</span>, <span class="va">result</span><span class="op">$</span><span class="va">solver_info</span><span class="op">$</span><span class="va">composition</span><span class="op">$</span><span class="va">n_restarts</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Best restart: 1 of 10</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Result:"</span>, <span class="va">result</span><span class="op">$</span><span class="va">theta.hat</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Result: 5.180812 1.816481</span></span></code></pre></div>
 </div>
@@ -322,23 +326,10 @@ estimating from <strong>how</strong> you estimate it:</p>
 <h2 id="function-transformers">Function Transformers<a class="anchor" aria-label="anchor" href="#function-transformers"></a>
 </h2>
 <div class="section level3">
-<h3 id="stochastic-gradient-mini-batching">Stochastic Gradient (Mini-batching)<a class="anchor" aria-label="anchor" href="#stochastic-gradient-mini-batching"></a>
-</h3>
-<p>For large datasets, subsample observations:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Original log-likelihood uses all data</span></span>
-<span><span class="va">loglike_full</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">obs</span> <span class="op">=</span> <span class="va">large_data</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm</a></span><span class="op">(</span><span class="va">obs</span>, <span class="va">theta</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">theta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, log <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="co"># Stochastic version uses random subsets</span></span>
-<span><span class="va">loglike_sgd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/with_subsampling.html">with_subsampling</a></span><span class="op">(</span><span class="va">loglike_full</span>, data <span class="op">=</span> <span class="va">large_data</span>, subsample_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
 <h3 id="regularization">Regularization<a class="anchor" aria-label="anchor" href="#regularization"></a>
 </h3>
 <p>Add penalty terms for regularization:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">loglike</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span><span class="op">)</span> <span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">theta</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># L1 (Lasso), L2 (Ridge), Elastic Net</span></span>
@@ -359,7 +350,7 @@ estimating from <strong>how</strong> you estimate it:</p>
 <h2 id="tracing-optimization">Tracing Optimization<a class="anchor" aria-label="anchor" href="#tracing-optimization"></a>
 </h2>
 <p>Track the optimization path for diagnostics:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">trace_config</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mle_trace.html">mle_trace</a></span><span class="op">(</span>values <span class="op">=</span> <span class="cn">TRUE</span>, path <span class="op">=</span> <span class="cn">TRUE</span>, gradients <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span>max_iter <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">(</span></span>
@@ -392,9 +383,9 @@ chaining - <code>%|%</code> - Parallel racing -
 <code><a href="../reference/chain.html">chain()</a></code> - Compose multiple solvers sequentially</p>
 <p><strong>Samplers:</strong> - <code><a href="../reference/uniform_sampler.html">uniform_sampler()</a></code>,
 <code><a href="../reference/normal_sampler.html">normal_sampler()</a></code></p>
-<p><strong>Transformers:</strong> - <code><a href="../reference/with_subsampling.html">with_subsampling()</a></code>,
-<code><a href="../reference/with_penalty.html">with_penalty()</a></code> - <code><a href="../reference/penalty_l1.html">penalty_l1()</a></code>,
-<code><a href="../reference/penalty_l2.html">penalty_l2()</a></code>, <code><a href="../reference/penalty_elastic_net.html">penalty_elastic_net()</a></code></p>
+<p><strong>Transformers:</strong> - <code><a href="../reference/with_penalty.html">with_penalty()</a></code> -
+<code><a href="../reference/penalty_l1.html">penalty_l1()</a></code>, <code><a href="../reference/penalty_l2.html">penalty_l2()</a></code>,
+<code><a href="../reference/penalty_elastic_net.html">penalty_elastic_net()</a></code></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

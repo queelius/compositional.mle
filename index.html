@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -101,8 +101,12 @@
 <span><span class="co"># Single gradient ascent gets trapped at local optimum</span></span>
 <span><span class="va">result_local</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span><span class="op">)</span><span class="op">(</span><span class="va">problem</span>, theta0 <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Simulated annealing + gradient ascent finds global optimum</span></span>
-<span><span class="va">strategy</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sim_anneal.html">sim_anneal</a></span><span class="op">(</span>temp_init <span class="op">=</span> <span class="fl">5</span>, max_iter <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op"><a href="reference/grapes-greater-than-greater-than-grapes.html">%&gt;&gt;%</a></span> <span class="fu"><a href="reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="co"># Restarting it from random points finds the global optimum</span></span>
+<span><span class="va">strategy</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/with_restarts.html">with_restarts</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="reference/gradient_ascent.html">gradient_ascent</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  n <span class="op">=</span> <span class="fl">20</span>,</span>
+<span>  sampler <span class="op">=</span> <span class="fu"><a href="reference/uniform_sampler.html">uniform_sampler</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="fl">15</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
 <span><span class="va">result_global</span> <span class="op">&lt;-</span> <span class="fu">strategy</span><span class="op">(</span><span class="va">problem</span>, theta0 <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Local search found:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">result_local</span><span class="op">$</span><span class="va">theta.hat</span>, <span class="fl">2</span><span class="op">)</span>,</span>
@@ -110,14 +114,14 @@
 <span><span class="co">#&gt; Local search found: 2 (log-lik: -1.43 )</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Global strategy found:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">result_global</span><span class="op">$</span><span class="va">theta.hat</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>    <span class="st">"(log-lik:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">result_global</span><span class="op">$</span><span class="va">loglike</span>, <span class="fl">2</span><span class="op">)</span>, <span class="st">")\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Global strategy found: 2 (log-lik: -1.43 )</span></span></code></pre></div>
+<span><span class="co">#&gt; Global strategy found: 8 (log-lik: -0.58 )</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># From CRAN (when available)</span></span>
+<code class="sourceCode R"><span><span class="co"># From CRAN</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"compositional.mle"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Development version</span></span>
@@ -173,8 +177,7 @@
 <span></span>
 <span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu">strategy</span><span class="op">(</span><span class="va">problem</span>, theta0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">result</span><span class="op">$</span><span class="va">theta.hat</span></span>
-<span><span class="co">#&gt;     Var1     Var2 </span></span>
-<span><span class="co">#&gt; 5.065030 2.072274</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 5.065030 2.072274</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="parallel-racing-">Parallel Racing (<code>%|%</code>)<a class="anchor" aria-label="anchor" href="#parallel-racing-"></a>
@@ -296,10 +299,7 @@
 <h2 id="function-transformers">Function Transformers<a class="anchor" aria-label="anchor" href="#function-transformers"></a>
 </h2>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Stochastic gradient (mini-batching for large data)</span></span>
-<span><span class="va">loglike_sgd</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/with_subsampling.html">with_subsampling</a></span><span class="op">(</span><span class="va">loglike</span>, data <span class="op">=</span> <span class="va">x</span>, subsample_size <span class="op">=</span> <span class="fl">32</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Regularization</span></span>
+<code class="sourceCode R"><span><span class="co"># Regularization</span></span>
 <span><span class="va">loglike_l2</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/with_penalty.html">with_penalty</a></span><span class="op">(</span><span class="va">loglike</span>, <span class="fu"><a href="reference/penalty_l2.html">penalty_l2</a></span><span class="op">(</span><span class="op">)</span>, lambda <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
 <span><span class="va">loglike_l1</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/with_penalty.html">with_penalty</a></span><span class="op">(</span><span class="va">loglike</span>, <span class="fu"><a href="reference/penalty_l1.html">penalty_l1</a></span><span class="op">(</span><span class="op">)</span>, lambda <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span></code></pre></div>
 </div>

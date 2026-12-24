@@ -132,8 +132,8 @@ cat("  mu1 =", round(result_restarts$theta.hat[1], 2),
 #>   mu1 = 0.08  mu2 = 4.96
 cat("  Log-likelihood:", round(result_restarts$loglike, 2), "\n")
 #>   Log-likelihood: -215.73
-cat("  Best restart:", result_restarts$solver_info$composition$best_restart, "of", result_restarts$solver_info$composition$n_restarts, "\n")
-#>   Best restart: of 20
+cat("  Best restart:", result_restarts$solver_info$composition$winner_index, "of", result_restarts$solver_info$composition$n_restarts, "\n")
+#>   Best restart: 1 of 20
 ```
 
 ## Strategy 3: Racing Solvers
@@ -248,7 +248,7 @@ strategies <- list(
   "Gradient Ascent" = gradient_ascent(max_iter = 100),
   "BFGS" = bfgs(),
   "Nelder-Mead" = nelder_mead(),
-  "SA + GA" = sim_anneal(max_iter = 200) %>>% gradient_ascent(),
+  "SA + GA" = sim_anneal(neighbor_sd = 5) %>>% gradient_ascent(),
   "Restarts (5)" = with_restarts(gradient_ascent(), n = 5,
                                   sampler = function() runif(1, -5, 15))
 )
@@ -279,11 +279,11 @@ for (name in names(strategies)) {
     }
   }
 }
-#> Warning in optim(par = theta0, fn = fn, method = "Nelder-Mead", control = list(maxit = max_iter, : one-dimensional optimization by Nelder-Mead is unreliable:
+#> Warning in optim(par = (theta - origin)/unit, fn = function(z) {: one-dimensional optimization by Nelder-Mead is unreliable:
 #> use "Brent" or optimize() directly
-#> Warning in optim(par = theta0, fn = fn, method = "Nelder-Mead", control = list(maxit = max_iter, : one-dimensional optimization by Nelder-Mead is unreliable:
+#> Warning in optim(par = (theta - origin)/unit, fn = function(z) {: one-dimensional optimization by Nelder-Mead is unreliable:
 #> use "Brent" or optimize() directly
-#> Warning in optim(par = theta0, fn = fn, method = "Nelder-Mead", control = list(maxit = max_iter, : one-dimensional optimization by Nelder-Mead is unreliable:
+#> Warning in optim(par = (theta - origin)/unit, fn = function(z) {: one-dimensional optimization by Nelder-Mead is unreliable:
 #> use "Brent" or optimize() directly
 
 # Summarize results
@@ -311,11 +311,17 @@ results %>%
 #>   Strategy        MeanLogLike BestTheta
 #>   <chr>                 <dbl>     <dbl>
 #> 1 Restarts (5)          -0.58         7
-#> 2 BFGS                  -0.86         7
-#> 3 Gradient Ascent       -0.86         7
-#> 4 Nelder-Mead           -0.86         7
-#> 5 SA + GA               -0.86         7
+#> 2 SA + GA               -0.58         7
+#> 3 BFGS                  -0.86         7
+#> 4 Gradient Ascent       -0.86         7
+#> 5 Nelder-Mead           -0.86         7
 ```
+
+Only the global strategies find the higher mode, at 7, from every start.
+For simulated annealing this depends on `neighbor_sd`, the width of its
+proposals. The modes here are 5 apart. With the default width of 1 it
+rarely crosses the gap before it cools, and does little better than
+gradient ascent alone.
 
 ## Best Practices
 
@@ -329,8 +335,9 @@ result <- gradient_ascent()(problem, theta0)
 # If it fails, add restarts
 result <- with_restarts(gradient_ascent(), n = 10, sampler = my_sampler)(problem, theta0)
 
-# If still failing, try global + local
-result <- (sim_anneal() %>>% gradient_ascent())(problem, theta0)
+# If still failing, try global + local, with proposals as wide as the
+# distance between modes
+result <- (sim_anneal(neighbor_sd = 5) %>>% gradient_ascent())(problem, theta0)
 ```
 
 ### 2. Use Domain Knowledge for Initialization

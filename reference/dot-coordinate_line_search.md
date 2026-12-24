@@ -10,7 +10,7 @@ Golden section line search along one coordinate
   theta,
   coord,
   constraint,
-  max_iter = 50,
+  max_iter = 100,
   tol = 1e-08
 )
 ```

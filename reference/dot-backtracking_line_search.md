@@ -1,6 +1,7 @@
 # Backtracking line search
 
-Backtracking line search
+Tries `theta + step_size * direction`, then ever shorter steps, until
+the log-likelihood rises.
 
 ## Usage
 
@@ -9,9 +10,15 @@ Backtracking line search
   loglike,
   theta,
   direction,
-  max_step,
+  step_size,
   backtrack_ratio,
   min_step,
   constraint
 )
 ```
+
+## Arguments
+
+- step_size:
+
+  First multiple of `direction` to try

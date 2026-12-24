@@ -9,7 +9,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -75,8 +75,8 @@ solvers are run in parallel using the current future plan. Default is FALSE.</p>
 and results collected with <code><a href="https://future.futureverse.org/reference/value.html" class="external-link">future::value()</a></code>. The current future plan
 determines how parallelization happens (e.g., <code>plan(multisession)</code> for
 multi-process execution).</p>
-<p>Failed solvers (those that throw errors) are ignored. If all solvers fail,
-an error is thrown.</p>
+<p>Failed solvers are ignored: those that throw errors, and those whose estimate
+breaks the problem's constraint. If all solvers fail, an error is thrown.</p>
     </div>
 
     <div class="section level2">

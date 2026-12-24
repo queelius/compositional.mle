@@ -27,7 +27,8 @@ A data frame with columns:
 
 - `loglike`: Log-likelihood value (if traced)
 
-- `grad_norm`: Gradient norm (if traced)
+- `grad_norm`: Gradient norm (if traced), `NA` for stages of a chain
+  whose solver uses no gradients
 
 - `time`: Elapsed time in seconds (if traced)
 

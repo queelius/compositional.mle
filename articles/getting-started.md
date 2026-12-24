@@ -20,7 +20,7 @@ principles, it offers:
 
 ``` r
 
-devtools::install_github("queelius/compositional.mle")
+install.packages("compositional.mle")
 ```
 
 ``` r
@@ -89,13 +89,20 @@ result1 <- solver1(problem, c(0, 1))
 result2 <- solver2(problem, c(0, 1))
 result3 <- solver3(problem, c(0, 1))
 
-cat("Gradient ascent:", result1$theta.hat, "\n")
-#> Gradient ascent: 5.180812 1.816481
-cat("Newton-Raphson:", result2$theta.hat, "\n")
-#> Newton-Raphson: 0 1
-cat("BFGS:", result3$theta.hat, "\n")
-#> BFGS: 100.7711 567.4039
+cat("Gradient ascent:", result1$theta.hat, " converged:", is_converged(result1), "\n")
+#> Gradient ascent: 5.180812 1.816481  converged: TRUE
+cat("Newton-Raphson:", result2$theta.hat, " converged:", is_converged(result2), "\n")
+#> Newton-Raphson: 5.180812 1.816481  converged: TRUE
+cat("BFGS:", result3$theta.hat, " converged:", is_converged(result3), "\n")
+#> BFGS: 100.7711 567.4039  converged: FALSE
 ```
+
+Always look at
+[`is_converged()`](https://queelius.github.io/compositional.mle/reference/is_converged.md).
+Here BFGS fails and says so. The start is far from the data, so its
+first step is huge and lands where the log-likelihood is almost flat. A
+better start solves this, and the next section shows how to chain
+solvers so that one supplies it.
 
 ## Composing Solvers
 
@@ -105,13 +112,13 @@ Chain solvers for coarse-to-fine optimization:
 
 ``` r
 
-# Grid search finds a good region, then gradient ascent refines
+# Grid search finds a good region, then BFGS refines
 strategy <- grid_search(lower = c(-10, 0.5), upper = c(10, 5), n = 5) %>>%
-  gradient_ascent(max_iter = 50)
+  bfgs()
 
 result <- strategy(problem, theta0 = c(0, 1))
-cat("Result:", result$theta.hat, "\n")
-#> Result: 5.180812 1.816481
+cat("Result:", result$theta.hat, " converged:", is_converged(result), "\n")
+#> Result: 5.180812 1.816452  converged: TRUE
 ```
 
 ### Three-Stage Refinement
@@ -127,7 +134,7 @@ result <- strategy(problem, theta0 = c(0, 1))
 cat("Result:", result$theta.hat, "\n")
 #> Result: 5.180812 1.816481
 cat("Converged:", result$converged, "\n")
-#> Converged: FALSE
+#> Converged: TRUE
 ```
 
 ### Parallel Racing (`%|%`)
@@ -159,8 +166,8 @@ strategy <- with_restarts(
 )
 
 result <- strategy(problem, theta0 = c(0, 1))
-cat("Best restart:", result$solver_info$composition$best_restart, "of", result$solver_info$composition$n_restarts, "\n")
-#> Best restart: of 10
+cat("Best restart:", result$solver_info$composition$winner_index, "of", result$solver_info$composition$n_restarts, "\n")
+#> Best restart: 1 of 10
 cat("Result:", result$theta.hat, "\n")
 #> Result: 5.180812 1.816481
 ```
@@ -220,21 +227,6 @@ problem_constrained <- mle_problem(
 ```
 
 ## Function Transformers
-
-### Stochastic Gradient (Mini-batching)
-
-For large datasets, subsample observations:
-
-``` r
-
-# Original log-likelihood uses all data
-loglike_full <- function(theta, obs = large_data) {
-  sum(dnorm(obs, theta[1], theta[2], log = TRUE))
-}
-
-# Stochastic version uses random subsets
-loglike_sgd <- with_subsampling(loglike_full, data = large_data, subsample_size = 100)
-```
 
 ### Regularization
 
@@ -311,7 +303,6 @@ Compose multiple solvers sequentially
 [`normal_sampler()`](https://queelius.github.io/compositional.mle/reference/normal_sampler.md)
 
 **Transformers:** -
-[`with_subsampling()`](https://queelius.github.io/compositional.mle/reference/with_subsampling.md),
 [`with_penalty()`](https://queelius.github.io/compositional.mle/reference/with_penalty.md) -
 [`penalty_l1()`](https://queelius.github.io/compositional.mle/reference/penalty_l1.md),
 [`penalty_l2()`](https://queelius.github.io/compositional.mle/reference/penalty_l2.md),

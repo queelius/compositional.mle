@@ -11,7 +11,7 @@ convergence near the optimum."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -75,7 +75,9 @@ convergence near the optimum.</p>
 
 
 <dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
-<dd><p>Convergence tolerance (on parameter change)</p></dd>
+<dd><p>Tolerance. Iteration stops when the parameters change by less than
+this. For the result to count as converged, a further step must be predicted to
+raise the log-likelihood by no more than this. See <code><a href="is_converged.html">is_converged</a></code>.</p></dd>
 
 
 <dt id="arg-backtrack-ratio">backtrack_ratio<a class="anchor" aria-label="anchor" href="#arg-backtrack-ratio"></a></dt>
@@ -100,14 +102,22 @@ display progress during optimization. Default is FALSE.</p></dd>
     <p>Newton-Raphson computes the search direction as \(I(\theta)^{-1} s(\theta)\)
 where \(I\) is the Fisher information and \(s\) is the score. This
 accounts for parameter scaling and typically converges faster than gradient
-ascent when near the optimum.</p>
-<p>Requires the problem to have a Fisher information function (either analytic
-or computed numerically).</p>
+ascent when near the optimum. With <code>line_search = TRUE</code> the full step is
+tried first and shortened only if it does not raise the log-likelihood.</p>
+<p>Far from the optimum the log-likelihood may not be concave, and the plain
+Newton step can lead downhill. The negative eigenvalues of \(I\) are then
+replaced by their absolute values, so that every step leads uphill. A search that
+starts exactly at a minimum or a saddle point stays there, because the score is
+zero, and is reported as not converged.</p>
+<p>A parameter on the edge of the support stays there while the score points out of
+the support, and the other parameters take a Newton step of their own. If the
+estimate ends on the edge and you supplied no <code>fisher</code> function, the result
+has no standard errors.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="gradient_ascent.html">gradient_ascent</a></code> for first-order optimization,
-  <code><a href="fisher_scoring.html">fisher_scoring</a></code> (alias), <code>%&gt;&gt;%</code> for chaining</p></div>
+  <code><a href="fisher_scoring.html">fisher_scoring</a></code> for expected information, <code>%&gt;&gt;%</code> for chaining</p></div>
     </div>
 
     <div class="section level2">

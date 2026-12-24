@@ -30,7 +30,7 @@ problem <- mle_problem(
 )
 fisher_fn <- get_fisher(problem)
 fisher_fn(c(1, 2))  # Fisher information at the optimum
-#>              [,1]         [,2]
-#> [1,]  2.00000e+00 -1.52056e-17
-#> [2,] -1.52056e-17  2.00000e+00
+#>      [,1] [,2]
+#> [1,]    2    0
+#> [2,]    0    2
 ```

@@ -38,6 +38,19 @@ ascent (uses curvature information).
 The solver automatically uses the score function from the problem if
 available, otherwise computes gradients numerically.
 
+If `optim` stops by itself short of a maximum, the search goes on from
+there in units of about one standard error of each parameter. `max_iter`
+limits the whole search. If a starting value other than 0 is below 0.01
+or above 100 in size, the first search measures each parameter in units
+of its starting value. The result counts as converged only if the
+estimate passes the checks in
+[`is_converged`](https://queelius.github.io/compositional.mle/reference/is_converged.md).
+
+The search treats the support as a wall. It can stop at the wall while
+the other parameters are still short of their maximum, and then reports
+no convergence. If an estimate may lie on a bound, use
+[`lbfgsb`](https://queelius.github.io/compositional.mle/reference/lbfgsb.md).
+
 ## Examples
 
 ``` r
