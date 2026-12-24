@@ -1,6 +1,22 @@
 # Changelog
 
+## compositional.mle (development version)
+
+- [`bfgs()`](https://queelius.github.io/compositional.mle/reference/bfgs.md),
+  [`lbfgsb()`](https://queelius.github.io/compositional.mle/reference/lbfgsb.md)
+  and
+  [`nelder_mead()`](https://queelius.github.io/compositional.mle/reference/nelder_mead.md)
+  no longer fail when the solution is at or near a constraint boundary.
+  If no finite Hessian can be computed there, the fit is returned
+  without one. This also fixes
+  [`with_restarts()`](https://queelius.github.io/compositional.mle/reference/with_restarts.md)
+  around a chained solver
+  ([\#1](https://github.com/queelius/compositional.mle/issues/1),
+  [@M-Colley](https://github.com/M-Colley)).
+
 ## compositional.mle 2.0.1
+
+CRAN release: 2026-10-28
 
 - Failed solvers retain their result slots in
   [`race()`](https://queelius.github.io/compositional.mle/reference/race.md)
