@@ -217,6 +217,9 @@ test_that("no solver reports convergence where the log-likelihood can still rise
     sum(log(dnorm(z, m[1]) / 2 + dnorm(z, m[2]) / 2))
   })
   wave <- mle_problem(function(t) sin(t))
+  # At 0, 0 neither factor matters by itself
+  x <- c(-1, 1, 2)
+  product <- mle_problem(function(t) -sum((1.5 * x - t[1] * t[2] * x)^2))
 
   # The estimate of p is counts / 60, on the edge of a limit on their sum
   counts <- c(30, 10, 20)
@@ -226,9 +229,10 @@ test_that("no solver reports convergence where the log-likelihood can still rise
   )
 
   for (solver in list(newton_raphson(), gradient_ascent(), bfgs(), lbfgsb())) {
-    saddle <- quietly(solver(mixture, c(0.1, 0.1)))
+    expect_false(is_converged(solver(product, c(0, 0))), label = "product at 0, 0")
+    saddle <- solver(mixture, c(0.1, 0.1))
     expect_false(is_converged(saddle), label = paste(saddle$solver_info$name, "saddle"))
-    minimum <- quietly(solver(wave, -pi / 2))
+    minimum <- solver(wave, -pi / 2)
     expect_false(is_converged(minimum), label = paste(minimum$solver_info$name, "minimum"))
   }
   for (solver in list(bfgs(), coordinate_ascent())) {
@@ -266,7 +270,7 @@ test_that("a parameter on the edge of the support does not hide the others", {
   }
 
   # Steps of at most 1 cannot get there
-  expect_false(is_converged(quietly(fit_in_units(gradient_ascent(), 1e6))))
+  expect_false(is_converged(fit_in_units(gradient_ascent(), 1e6)))
 })
 
 test_that("Weibull fits do not depend on the time unit", {
@@ -309,5 +313,18 @@ test_that("parameters that the data cannot identify do not prevent convergence",
     expect_equal(sum(fit$theta.hat), 1 / mean(x), tolerance = 1e-3,
                  label = fit$solver_info$name)
     expect_true(is_converged(fit), label = fit$solver_info$name)
+  }
+})
+
+test_that("attempts that are discarded do not warn about the result", {
+  x <- qnorm(ppoints(20), 5, 2)
+  problem <- mle_problem(function(t) sum(dnorm(x, t[1], t[2], log = TRUE)),
+                         constraint = mle_constraint(function(t) t[2] > 0,
+                                                     function(t) c(t[1], max(t[2], 1e-3))))
+  # Each strategy starts with an attempt that stops far from the maximum
+  short <- gradient_ascent(max_iter = 1)
+  for (solver in list(short %|% newton_raphson(), short %>>% newton_raphson())) {
+    expect_no_warning(fit <- solver(problem, c(50, 1)))
+    expect_true(is_converged(fit))
   }
 })

@@ -134,10 +134,18 @@ NULL
     convergence = if (converged) 0L else 1L,
     hessian = hessian
   )
-  mle <- algebraic.mle::mle_numerical(
-    sol = sol,
-    options = list(nobs = problem$n_obs),
-    superclasses = "solver_result"
+  # algebraic.mle warns about parameters that the data cannot identify. Short of a
+  # maximum the Hessian does not show which those are, and races, restarts and
+  # chains discard most of such results.
+  mle <- withCallingHandlers(
+    algebraic.mle::mle_numerical(
+      sol = sol,
+      options = list(nobs = problem$n_obs),
+      superclasses = "solver_result"
+    ),
+    unidentified_parameters = function(w) {
+      if (!converged) invokeRestart("muffleWarning")
+    }
   )
   mle$solver_info <- list(
     name = solver_name,

@@ -12,6 +12,8 @@ errors of parameters of very different sizes are wrong.
   the maximum. The others said `TRUE` whenever the search ended by itself, even
   short of the maximum, at a saddle point or at a minimum. Refit where the flag
   changes to `FALSE`. `TRUE` still does not mean that the maximum is the highest one.
+* A fit that did not converge gives no warning about its standard errors. Check
+  `is_converged()` before you use them.
 * A maximum on an edge of the support that depends on several parameters at once,
   such as a limit on their sum, is always reported as not converged, because the
   checks cannot be made there.

@@ -35,7 +35,9 @@ maximum of the log-likelihood:
   \item A parameter on the edge of the support, or one that the log-likelihood
     does not depend on, is left out of the information matrix. Instead, the
     log-likelihood must not rise by more than the limit when this parameter alone
-    is moved.
+    is moved, or two such parameters together. This finds the saddle point where
+    both factors of a product are 0, but not one that needs three parameters to
+    move at once.
 }
 The limit is \code{tol} for \code{gradient_ascent}, \code{newton_raphson} and
 \code{fisher_scoring}. For the others it is 0.005, which puts the estimates
@@ -50,6 +52,7 @@ log-likelihood. The checks cannot tell that from a parameter that the data canno
 identify. Try several starting points, for example with
 \code{\link{with_restarts}}.
 
+If it is \code{FALSE}, do not use the standard errors. No warning says so.
 \code{FALSE} can also mean that the checks could not be made. That is always so
 for a maximum on an edge that depends on several parameters at once, such as a
 limit on their sum or on their order. It can also happen where the

@@ -23,6 +23,7 @@
     for (i in which(!free)) {
       if (!.held_at_edge(ll, theta, i, ll0, max_gain)) return(FALSE)
     }
+    if (.rises_along_pair(ll, theta, which(!free), ll0, max_gain)) return(FALSE)
     if (!any(free)) return(TRUE)
     info <- numerical_fim(function(z) ll(replace(theta, free, z)), theta[free])
     if (is.null(info)) return(FALSE)
@@ -97,6 +98,26 @@
     if (!is.finite(h) || h == inside || h == end) break
   }
   list(change = 0, end = end)
+}
+
+# Two parameters can each do nothing alone and still raise the log-likelihood
+# together: the factors of a product do, when both are 0. TRUE if some pair of the
+# parameters `flat` does.
+.rises_along_pair <- function(ll, theta, flat, ll0, max_gain) {
+  size <- ifelse(theta == 0, 1, abs(theta))
+  for (i in flat) {
+    for (j in flat[flat > i]) {
+      for (side_i in c(-1, 1)) {
+        for (side_j in c(-1, 1)) {
+          by <- replace(numeric(length(theta)), c(i, j), c(side_i, side_j) * size[c(i, j)])
+          if (.walk(function(h) ll(theta + h * by), ll0, max_gain, 1e-12)$change > 0) {
+            return(TRUE)
+          }
+        }
+      }
+    }
+  }
+  FALSE
 }
 
 # For a parameter without measurable curvature: TRUE if the log-likelihood does not
