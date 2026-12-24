@@ -168,7 +168,8 @@ coordinate_ascent <- function(
     theta_test <- theta
     theta_test[coord] <- x
     if (!constraint$support(theta_test)) return(-Inf)
-    tryCatch(loglike(theta_test), error = function(e) -Inf)
+    value <- tryCatch(loglike(theta_test), error = function(e) -Inf)
+    if (is.na(value)) -Inf else value
   }
 
   current_val <- theta[coord]
@@ -186,6 +187,21 @@ coordinate_ascent <- function(
   while (f(b) > current_ll && abs(b) < 1000) {
     b <- b + 1
   }
+
+  # If an end lies outside the support, move it to the boundary. Otherwise both
+  # interior points can be outside, and the search then leaves the support.
+  inside_end <- function(end) {
+    if (is.finite(f(end))) return(end)
+    inside <- current_val
+    for (i in seq_len(max_iter)) {
+      if (abs(end - inside) < tol) break
+      mid <- (inside + end) / 2
+      if (is.finite(f(mid))) inside <- mid else end <- mid
+    }
+    inside
+  }
+  a <- inside_end(a)
+  b <- inside_end(b)
 
   # Golden ratio
   phi <- (1 + sqrt(5)) / 2

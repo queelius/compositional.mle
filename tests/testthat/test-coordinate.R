@@ -115,3 +115,25 @@ test_that("coordinate_ascent can compose with other solvers", {
   expect_true(abs(result$theta.hat[2] - 2) < 0.01)
   expect_equal(result$solver_info$composition$strategy, "sequential")
 })
+
+test_that("coordinate_ascent finds the maximum inside a narrow support", {
+  # Binomial with 3 successes in 100 trials: the MLE is 3 / 100
+  problem <- mle_problem(
+    loglike = function(p) 3 * log(p) + 97 * log(1 - p),
+    constraint = mle_constraint(support = function(p) p > 0 && p < 0.2)
+  )
+
+  result <- coordinate_ascent()(problem, 0.1)
+
+  expect_equal(unname(result$theta.hat), 0.03, tolerance = 1e-6)
+})
+
+test_that("coordinate_ascent treats a NaN log-likelihood as outside the domain", {
+  # The exponential MLE of the rate is 1 / mean(x); dexp() is NaN below zero
+  x <- c(0.5, 1.2, 0.3, 2.0, 0.9)
+  problem <- mle_problem(function(rate) sum(dexp(x, rate, log = TRUE)))
+
+  result <- suppressWarnings(coordinate_ascent()(problem, 0.5))
+
+  expect_equal(unname(result$theta.hat), 1 / mean(x), tolerance = 1e-6)
+})
