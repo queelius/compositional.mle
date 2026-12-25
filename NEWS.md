@@ -1,3 +1,12 @@
+# compositional.mle 2.1.1
+
+Both fixes are by @M-Colley. Estimates and standard errors do not change.
+
+* `gradient_ascent()`, `newton_raphson()`, `coordinate_ascent()` and `sim_anneal()`
+  no longer stop with an error when `verbose = TRUE` and `cli` is installed (#4).
+* Printing the trace of a chain now shows the gradient norms that were recorded.
+  It showed `NA` when the first or last solver records none (#7).
+
 # compositional.mle 2.1.0
 
 This version corrects wrong estimates, wrong standard errors and wrong convergence

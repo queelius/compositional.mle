@@ -126,6 +126,7 @@ test_that("a chain records no gradient norm for stages without gradients", {
   expect_equal(path$grad_norm[-(1:51)],
                unname(apply(refined, 1, function(t) 2 * sqrt(sum((t - c(3, 2))^2)))),
                tolerance = 1e-6)
+  expect_output(print(fit$solver_info$trace_data), "Gradient norm: [0-9]")
 
   pdf(NULL)
   on.exit(dev.off())
