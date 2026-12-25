@@ -31,23 +31,26 @@ NULL
     ))
   }
 
-  # start_time is updated in start() for potential future use with elapsed time
+  bar <- NULL
 
   start <- function() {
     if (.has_cli() && !is.null(max_iter)) {
       # Use cli progress bar
-      cli::cli_progress_bar(
+      bar <<- cli::cli_progress_bar(
         name = solver_name,
         total = max_iter,
+        extra = list(ll = NA_real_, grad_norm = NA_real_),
         format = paste0(
           "{cli::pb_name} | {cli::pb_current}/{cli::pb_total} | ",
-          "LL: {.val {format(ll, digits = 4, nsmall = 2)}} | ",
-          "|grad|: {.val {format(grad_norm, digits = 2, scientific = TRUE)}}"
+          "LL: {.val {format(cli::pb_extra$ll, digits = 4, nsmall = 2)}} | ",
+          "|grad|: {.val {format(cli::pb_extra$grad_norm, digits = 2, ",
+          "scientific = TRUE)}}"
         ),
         format_done = paste0(
           "{cli::pb_name} | Done in {cli::pb_elapsed} | ",
-          "Final LL: {.val {format(ll, digits = 4, nsmall = 2)}}"
+          "Final LL: {.val {format(cli::pb_extra$ll, digits = 4, nsmall = 2)}}"
         ),
+        auto_terminate = FALSE,  # finish() still has to set the final value
         .envir = parent.frame()
       )
     } else if (.has_cli()) {
@@ -63,8 +66,12 @@ NULL
     grad_str <- if (!is.null(grad_norm)) sprintf(" |grad|=%.2e", grad_norm) else ""
 
     if (.has_cli() && !is.null(max_iter)) {
-      ll <- loglike
-      cli::cli_progress_update(set = iter)
+      cli::cli_progress_update(
+        set = iter,
+        extra = list(ll = loglike,
+                     grad_norm = if (is.null(grad_norm)) NA_real_ else grad_norm),
+        id = bar
+      )
     } else if (.has_cli()) {
       cli::cli_status(
         "{solver_name} iter {iter}: LL={format(loglike, digits=4)}{grad_str}"
@@ -77,8 +84,10 @@ NULL
 
   finish <- function(converged, iterations, final_ll) {
     if (.has_cli() && !is.null(max_iter)) {
-      ll <- final_ll
-      cli::cli_progress_done()
+      cli::cli_progress_update(
+        set = iterations, extra = list(ll = final_ll), id = bar
+      )
+      cli::cli_progress_done(id = bar)
     }
 
     status <- if (converged) "converged" else "max iterations"
