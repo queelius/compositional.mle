@@ -85,6 +85,7 @@ new_trace_recorder <- function(trace, n_params) {
   env$config <- trace
   env$iteration <- 0L
   env$start_time <- Sys.time()
+  env$iterations <- integer(0)
 
   if (trace$values) env$values <- numeric(0)
   if (trace$path) env$path <- list()
@@ -110,6 +111,8 @@ record_iteration <- function(recorder, theta, value = NULL, gradient = NULL) {
  if (recorder$iteration %% recorder$config$every != 0) {
     return(invisible(NULL))
   }
+
+  recorder$iterations <- c(recorder$iterations, recorder$iteration)
 
   if (recorder$config$values && !is.null(value)) {
     recorder$values <- c(recorder$values, value)
@@ -158,6 +161,7 @@ finalize_trace <- function(recorder) {
     result$times <- recorder$times
   }
 
+  result$iterations <- recorder$iterations
   result$total_iterations <- recorder$iteration
   result$total_time <- as.numeric(difftime(Sys.time(), recorder$start_time, units = "secs"))
 
@@ -244,6 +248,11 @@ merge_traces <- function(results) {
                traces, stage_sizes))
   }
 
+  # Iteration numbers go on counting from the stage before
+  offsets <- cumsum(c(0L, vapply(traces, `[[`, 0L, "total_iterations")))
+  all_iterations <- unlist(Map(function(t, offset) t$iterations + offset,
+                               traces, offsets[seq_along(traces)]))
+
   all_times <- NULL
   cumulative_offset <- 0
   for (t in traces) {
@@ -259,6 +268,7 @@ merge_traces <- function(results) {
   if (length(all_gradients) > 0) merged$gradients <- all_gradients
   if (!is.null(all_times)) merged$times <- all_times
 
+  merged$iterations <- all_iterations
   merged$total_iterations <- sum(vapply(traces, `[[`, 0L, "total_iterations"))
   merged$total_time <- sum(vapply(traces, `[[`, 0, "total_time"))
   merged$stages <- cumsum(stage_sizes)
