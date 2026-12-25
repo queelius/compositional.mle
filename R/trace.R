@@ -198,9 +198,10 @@ print.mle_trace_data <- function(x, ...) {
   if (!is.null(x$path)) {
     cat("  Path recorded:", nrow(x$path), "points\n")
   }
-  if (!is.null(x$gradients) && length(x$gradients) > 0) {
-    cat("  Gradient norm: ", round(x$gradients[1], 4),
-        " -> ", round(tail(x$gradients, 1), 4), "\n", sep = "")
+  gradients <- x$gradients[!is.na(x$gradients)]
+  if (length(gradients) > 0) {
+    cat("  Gradient norm: ", round(gradients[1], 4),
+        " -> ", round(tail(gradients, 1), 4), "\n", sep = "")
   }
   if (!is.null(x$stages)) {
     cat("  Stages:", length(x$stages), "(composed trace)\n")
