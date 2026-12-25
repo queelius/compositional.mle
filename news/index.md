@@ -1,5 +1,22 @@
 # Changelog
 
+## compositional.mle 2.1.1
+
+Both fixes are by [@M-Colley](https://github.com/M-Colley). Estimates
+and standard errors do not change.
+
+- [`gradient_ascent()`](https://queelius.github.io/compositional.mle/reference/gradient_ascent.md),
+  [`newton_raphson()`](https://queelius.github.io/compositional.mle/reference/newton_raphson.md),
+  [`coordinate_ascent()`](https://queelius.github.io/compositional.mle/reference/coordinate_ascent.md)
+  and
+  [`sim_anneal()`](https://queelius.github.io/compositional.mle/reference/sim_anneal.md)
+  no longer stop with an error when `verbose = TRUE` and `cli` is
+  installed
+  ([\#4](https://github.com/queelius/compositional.mle/issues/4)).
+- Printing the trace of a chain now shows the gradient norms that were
+  recorded. It showed `NA` when the first or last solver records none
+  ([\#7](https://github.com/queelius/compositional.mle/issues/7)).
+
 ## compositional.mle 2.1.0
 
 This version corrects wrong estimates, wrong standard errors and wrong

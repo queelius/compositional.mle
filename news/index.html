@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">compositional.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,6 +39,13 @@
       <small>Source: <a href="https://github.com/queelius/compositional.mle/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.1.1" id="compositionalmle-211">compositional.mle 2.1.1<a class="anchor" aria-label="anchor" href="#compositionalmle-211"></a></h2>
+<p>Both fixes are by <a href="https://github.com/M-Colley" class="external-link">@M-Colley</a>. Estimates and standard errors do not change.</p>
+<ul><li>
+<code><a href="../reference/gradient_ascent.html">gradient_ascent()</a></code>, <code><a href="../reference/newton_raphson.html">newton_raphson()</a></code>, <code><a href="../reference/coordinate_ascent.html">coordinate_ascent()</a></code> and <code><a href="../reference/sim_anneal.html">sim_anneal()</a></code> no longer stop with an error when <code>verbose = TRUE</code> and <code>cli</code> is installed (<a href="https://github.com/queelius/compositional.mle/issues/4" class="external-link">#4</a>).</li>
+<li>Printing the trace of a chain now shows the gradient norms that were recorded. It showed <code>NA</code> when the first or last solver records none (<a href="https://github.com/queelius/compositional.mle/issues/7" class="external-link">#7</a>).</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.1.0" id="compositionalmle-210">compositional.mle 2.1.0<a class="anchor" aria-label="anchor" href="#compositionalmle-210"></a></h2>
 <p>This version corrects wrong estimates, wrong standard errors and wrong convergence flags. It needs <code>algebraic.mle</code> 2.1.0 or later. With earlier versions the standard errors of parameters of very different sizes are wrong.</p>
