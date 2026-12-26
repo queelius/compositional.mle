@@ -67,18 +67,18 @@ plot.solver_result <- function(x, which = c("loglike", "gradient"), main = NULL,
 
   # Plot log-likelihood trajectory
   if ("loglike" %in% which && !is.null(trace$values)) {
-    iterations <- seq_along(trace$values)
+    iterations <- trace$iterations %||% seq_along(trace$values)
     plot(iterations, trace$values,
          type = "l", lwd = 2, col = "steelblue",
          xlab = "Iteration", ylab = "Log-likelihood",
          main = if (!is.null(main)) main else "Log-Likelihood Convergence",
          ...)
-    points(length(trace$values), trace$values[length(trace$values)],
+    points(tail(iterations, 1), tail(trace$values, 1),
            pch = 19, col = "red", cex = 1.5)
   }
 
   if ("gradient" %in% which && !is.null(trace$gradients)) {
-    iterations <- seq_along(trace$gradients)
+    iterations <- trace$iterations %||% seq_along(trace$gradients)
     positive_grads <- trace$gradients[which(trace$gradients > 0)]
     use_log <- length(positive_grads) > 0 &&
       max(positive_grads) / min(positive_grads) > 100
@@ -172,7 +172,7 @@ optimization_path.mle_trace_data <- function(x, ...) {
     return(NULL)
   }
 
-  df <- data.frame(iteration = seq_len(n_iter))
+  df <- data.frame(iteration = x$iterations %||% seq_len(n_iter))
 
   if (!is.null(x$values)) df$loglike <- x$values
   if (!is.null(x$gradients)) df$grad_norm <- x$gradients

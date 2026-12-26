@@ -132,3 +132,16 @@ test_that("a chain records no gradient norm for stages without gradients", {
   on.exit(dev.off())
   expect_no_error(plot(fit))
 })
+
+test_that("optimization_path keeps the iteration numbers with every > 1", {
+  problem <- mle_problem(loglike = function(theta) -sum((theta - c(3, 2))^4))
+  trace <- mle_trace(values = TRUE, path = TRUE, every = 2)
+  solver <- gradient_ascent(max_iter = 5, tol = 1e-12)
+
+  result <- solver(problem, c(0, 0), trace = trace)
+  expect_equal(optimization_path(result)$iteration, c(2, 4))
+
+  # A second stage goes on counting after the 5 iterations of the first
+  result <- (solver %>>% solver)(problem, c(0, 0), trace = trace)
+  expect_equal(optimization_path(result)$iteration, c(2, 4, 7, 9))
+})

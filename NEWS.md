@@ -1,3 +1,9 @@
+# compositional.mle (development version)
+
+* With `mle_trace(every = k)` for `k > 1`, `optimization_path()` and the trace
+  plots now show the iteration numbers that were recorded (`k`, `2k`, ...).
+  They showed 1, 2, 3, ...
+
 # compositional.mle 2.1.1
 
 Both fixes are by @M-Colley. Estimates and standard errors do not change.
