@@ -1,5 +1,12 @@
 # Changelog
 
+## compositional.mle (development version)
+
+- With `mle_trace(every = k)` for `k > 1`,
+  [`optimization_path()`](https://queelius.github.io/compositional.mle/reference/optimization_path.md)
+  and the trace plots now show the iteration numbers that were recorded
+  (`k`, `2k`, …). They showed 1, 2, 3, …
+
 ## compositional.mle 2.1.1
 
 Both fixes are by [@M-Colley](https://github.com/M-Colley). Estimates
